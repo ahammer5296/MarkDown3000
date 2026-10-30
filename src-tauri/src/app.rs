@@ -61,7 +61,6 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_prevent_default::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(
             tauri_plugin_window_state::Builder::default()
@@ -127,7 +126,6 @@ fn bindings_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::save_theme,
             commands::get_system_fonts,
             commands::get_os_type,
-            commands::self_update_supported,
             commands::fetch_vscode_theme,
             commands::get_saved_vscode_themes,
             commands::read_vscode_theme,
@@ -203,7 +201,7 @@ fn setup<R: Runtime>(app: &mut tauri::App<R>) -> Result<(), Box<dyn std::error::
         window_runtime::LAUNCH_LABEL,
         tauri::WebviewUrl::App("index.html".into()),
     )
-    .title("Markpad")
+    .title("MarkDown3000")
     .inner_size(900.0, 650.0)
     .min_inner_size(400.0, 300.0)
     .visible(false)

@@ -17,8 +17,6 @@
 	import Editor from './components/Editor.svelte';
 	import EditorToolbar from './components/EditorToolbar.svelte';
 	import Modal from './components/Modal.svelte';
-	import UpdateDialog from './components/UpdateDialog.svelte';
-	import { updateStore } from './stores/update.svelte.js';
 	import ContextMenu, { type ContextMenuItem } from './components/ContextMenu.svelte';
 	import Toc from './components/Toc.svelte';
 	import Toast from './components/Toast.svelte';
@@ -321,7 +319,7 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 	let htmlContent = $derived(tabManager.activeTab?.content ?? '');
 	let scrollTop = $derived(tabManager.activeTab?.scrollTop ?? 0);
 	let isScrolled = $derived(scrollTop > 0);
-	let windowTitle = $derived(tabManager.activeTab?.title ?? 'Markpad');
+	let windowTitle = $derived(tabManager.activeTab?.title ?? 'MarkDown3000');
 	let isScrollSynced = $derived(tabManager.activeTab?.isScrollSynced ?? false);
 	let canGoBackInFileHistory = $derived(tabManager.activeTabId ? tabManager.canGoBack(tabManager.activeTabId) : false);
 	let canGoForwardInFileHistory = $derived(tabManager.activeTabId ? tabManager.canGoForward(tabManager.activeTabId) : false);
@@ -833,7 +831,6 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 	const {
 		savePinnedTagIfNeeded,
 		openPinnedTag,
-		settleForUpdate,
 		appExit,
 		destroyWindowAfterTabsClosed,
 		closeTabAndWindowIfLast,
@@ -2229,8 +2226,6 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 		if ('viewer' in action) return runViewerCommand(action.viewer);
 		if ('editor' in action) return editorPane?.runEditorAction(action.editor);
 		switch (action.app) {
-			case 'check-updates':
-				return updateStore.openDialog();
 			case 'open-folder':
 				return void selectFolder();
 			case 'close-folder':
@@ -2459,6 +2454,10 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 				if (isDisposed) return;
 			}
 
+			// MarkDown3000 opens a blank document like MacDown 3000, instead of
+			// landing on the Home page; Home stays reachable from the title bar.
+			if (!tabManager.activeTab) handleNewFile();
+
 			const checkpointWhenHidden = () => {
 				if (document.visibilityState === 'hidden') windowSession.checkpoint();
 			};
@@ -2641,7 +2640,7 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 		isScrolled={false}
 		currentFile={''}
 		{liveMode}
-		windowTitle="Markpad"
+		windowTitle="MarkDown3000"
 		showHome={false}
 		zoomLevel={settings.zoomLevel}
 		onnewFile={handleNewFile}
@@ -3139,7 +3138,6 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 
 	<!-- Before the modals: installing runs the unsaved-tab review, whose dialogs
 	     share this z-index, so they have to come later to be on top. -->
-	<UpdateDialog settleForExit={settleForUpdate} />
 
 	<Modal
 		show={modalState.show}

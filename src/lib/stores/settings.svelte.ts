@@ -55,7 +55,7 @@ export type { LanguageCode };
  */
 export type ThemeSetting = 'system' | 'light' | 'dark' | `vscode:${string}`;
 
-export const DEFAULT_THEME: ThemeSetting = 'system';
+export const DEFAULT_THEME: ThemeSetting = 'dark';
 
 /**
  * The four the backend can answer `get_os_type` with.
@@ -171,8 +171,8 @@ export function resolveLanguageTag(tag: string | null | undefined): LanguageCode
 }
 
 export function detectSystemLanguage(): LanguageCode {
-	if (typeof navigator === 'undefined') return 'en';
-	return resolveLanguageTag(navigator.language) ?? 'en';
+	// MarkDown3000 ships one interface language: English.
+	return 'en';
 }
 
 export interface DefaultFonts {
@@ -475,7 +475,7 @@ function installPersistedSettings<T>(target: T, entries: readonly PersistedSetti
 export class SettingsStore {
 	minimap = $state(false);
 	wordWrap = $state('on');
-	lineNumbers = $state('on');
+	lineNumbers = $state('off');
 	vimMode = $state(false);
 	statusBar = $state(true);
 	wordCount = $state(false);

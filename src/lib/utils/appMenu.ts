@@ -24,7 +24,6 @@ import type { ViewerCommand } from './viewerKeymap.js';
 
 /** What a menu click runs that `ViewerCommand` has no name for. */
 export type AppMenuCommand =
-	| 'check-updates'
 	| 'open-folder'
 	| 'close-folder'
 	| 'export-html'

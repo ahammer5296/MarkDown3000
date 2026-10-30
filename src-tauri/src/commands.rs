@@ -794,49 +794,6 @@ pub async fn get_system_fonts() -> Vec<String> {
     .unwrap_or_default()
 }
 
-/// Whether this install is able to replace its own binary.
-///
-/// `tauri-plugin-updater` has exactly one install strategy on Linux: rename the
-/// downloaded file over the running executable. That works for an AppImage,
-/// which is a file the user owns, and for nothing else — a `.deb` or `.rpm`
-/// puts the binary in `/usr/bin` and a snap mounts it from a read-only
-/// squashfs.
-///
-/// It would normally choose `install_deb` / `install_rpm` instead, from a bundle
-/// type patched into the binary after the build. That patch fails on Linux —
-/// three `Failed to add bundler type to the binary` warnings in every release
-/// build, one per bundle — so `tauri_utils::platform::bundle_type()` returns
-/// `None` and all three formats fall through to the AppImage path. Those users
-/// were told an update existed and then watched it fail to install. See #570;
-/// `build.yml` already documents the same missing symbol for a different
-/// consequence, the shape of `latest.json`'s platform keys.
-///
-/// Read through `Env` rather than `std::env::var("APPIMAGE")` directly: tauri
-/// also checks that the running executable sits under `$TMPDIR/.mount_`, so
-/// setting the variable by hand cannot make a package-managed install claim it
-/// is updatable.
-///
-/// Windows and macOS are unaffected. Windows' updater runs the downloaded NSIS
-/// installer rather than overwriting anything in place, and macOS is the one
-/// platform where `bundle_type()` answers without the patch.
-#[tauri::command]
-#[specta::specta]
-pub fn self_update_supported(app: AppHandle) -> bool {
-    #[cfg(target_os = "linux")]
-    let is_appimage = app.env().appimage.is_some();
-    #[cfg(not(target_os = "linux"))]
-    let is_appimage = {
-        let _ = app;
-        false
-    };
-    self_update_supported_for(is_appimage)
-}
-
-/// Only Linux is gated: there only an AppImage can be replaced in place.
-fn self_update_supported_for(is_appimage: bool) -> bool {
-    !cfg!(target_os = "linux") || is_appimage
-}
-
 #[tauri::command]
 #[specta::specta]
 pub fn get_os_type() -> String {
@@ -1572,19 +1529,6 @@ pub(crate) mod tests {
         }
 
         fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn only_linux_gates_self_update() {
-        // Windows runs the downloaded NSIS installer and macOS replaces the
-        // bundle, so neither may be gated; on Linux only an AppImage updates.
-        if cfg!(target_os = "linux") {
-            assert!(self_update_supported_for(true));
-            assert!(!self_update_supported_for(false));
-        } else {
-            assert!(self_update_supported_for(false));
-            assert!(self_update_supported_for(true));
-        }
     }
 
     #[test]

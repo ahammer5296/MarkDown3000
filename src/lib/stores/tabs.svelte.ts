@@ -661,6 +661,7 @@ class TabManager {
 					t('tabs.untitled', settings.language),
 				),
 				isEditing: settings.newFileDefaultMode,
+				isSplit: true,
 				// Empty, as `addHomeTab` below already had it. This used to be
 				// `[content]` — a PATH list seeded with the new buffer's text, which
 				// is `''` and so looked harmless, and was not: see
