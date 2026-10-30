@@ -708,7 +708,7 @@ describe('macOS app menu', () => {
 		const zh = buildMenuModel({ ...base, language: 'zh-CN' });
 		assert.deepEqual(
 			zh.map((node) => (node as { text: string }).text),
-			['Markpad', '文件', '编辑', '视图', '窗口'],
+			['MarkDown3000', '文件', '编辑', '视图', '窗口'],
 		);
 		find(zh, '退出 Markpad');
 		find(zh, '切换全屏');

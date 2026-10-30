@@ -107,12 +107,11 @@ export function buildMenuModel(state: MenuState): MenuNode[] {
 	return [
 		{
 			kind: 'submenu',
-			text: 'Markpad',
+			text: 'MarkDown3000',
 			items: [
 				{ kind: 'predefined', item: { About: null }, text: t('menu.about', lang) },
 				separator,
 				viewer(t('menu.settings', lang), 'open-settings', 'app-settings'),
-				app(t('menu.checkForUpdates', lang), 'check-updates'),
 				separator,
 				{ kind: 'predefined', item: 'Services', text: t('menu.services', lang) },
 				separator,

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Markpad",
+  "productName": "MarkDown3000",
   "version": "../package.json",
-  "identifier": "com.alecdotdev.markpad",
+  "identifier": "dev.local.markdown3000",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -28,8 +28,8 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["deb", "appimage", "dmg", "rpm", "app", "nsis"],
-    "createUpdaterArtifacts": true,
+    "targets": ["nsis"],
+    "createUpdaterArtifacts": false,
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -68,15 +68,6 @@
       "frameworks": [],
       "providerShortName": null,
       "signingIdentity": null
-    }
-  },
-  "plugins": {
-    "updater": {
-      "endpoints": [
-        "https://github.com/sftwrdotdev/Markpad/releases/latest/download/latest.json"
-      ],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEIzMENBRkQ5NjFGRkM4NDcKUldSSHlQOWgyYThNczhINFc4VzVmVEcrS2JGRlRKRWFTVHVTVU9saC9WdFJQZjc0RjZzNmdQRGcK",
-      "windows": { "installMode": "passive" }
     }
   }
 }

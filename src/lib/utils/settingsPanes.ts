@@ -112,7 +112,6 @@ export const SETTINGS_PANES: Record<'editor' | 'preview' | 'appearance' | 'files
 				toggle: (s) => s.toggleLineNumbers(),
 			},
 			{ kind: 'toggle', id: 'editor-minimap', labelKey: 'settings.minimap', key: 'minimap' },
-			{ kind: 'toggle', id: 'editor-vim-mode', labelKey: 'settings.vimMode', key: 'vimMode' },
 			{ kind: 'toggle', id: 'editor-status-bar', labelKey: 'settings.statusBar', key: 'statusBar' },
 			// The word count is drawn in the status bar: without one it shows nothing.
 			{ kind: 'toggle', id: 'editor-word-count', labelKey: 'settings.wordCount', key: 'wordCount', inactive: (s) => !s.statusBar },

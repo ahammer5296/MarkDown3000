@@ -1,14 +1,13 @@
 {
-	"name": "markpad",
+	"name": "markdown3000",
 	"version": "2.9.1",
-	"description": "Light as Notepad, elegant as Markdown.",
+	"description": "A MacDown 3000 style Markdown editor for Windows",
 	"type": "module",
 	"imports": {
 		"#lib/*": "./src/lib/*"
 	},
 	"scripts": {
 		"dev": "vite dev",
-		"dev:installer": "tauri dev -- -- --install",
 		"build": "vite build",
 		"preview": "vite preview",
 		"test": "node --test --import tsx \"scripts/*.test.ts\"",
@@ -19,8 +18,7 @@
 		"lint": "eslint .",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"build:test-bundle": "node scripts/build-test-bundle.mjs",
-		"tauri": "tauri",
-		"release": "node scripts/release.mjs"
+		"tauri": "tauri"
 	},
 	"license": "BSD-3-Clause",
 	"dependencies": {

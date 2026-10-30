@@ -108,14 +108,6 @@ export function editorActions(deps: EditorActionDeps, lang: LanguageCode): Monac
 		},
 
 		{
-			id: "toggle-vim-mode",
-			label: t('settings.vimMode', lang),
-			run: () => {
-				settings.vimMode = !settings.vimMode;
-			},
-		},
-
-		{
 			id: "toggle-status-bar",
 			label: t('settings.statusBar', lang),
 			run: () => {
