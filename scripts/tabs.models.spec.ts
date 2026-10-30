@@ -74,6 +74,8 @@ describe('undo history per tab', () => {
 		private undoStack: string[] = [];
 		private redoStack: string[] = [];
 		private disposed = false;
+		/** Every `updateOptions` call, in order. The bracket test reads the last. */
+		readonly updates: { bracketColorizationOptions?: { enabled: boolean; independentColorPoolPerBracketType?: boolean } }[] = [];
 
 		constructor(
 			readonly uri: string,
@@ -117,6 +119,10 @@ describe('undo history per tab', () => {
 
 		isDisposed() {
 			return this.disposed;
+		}
+
+		updateOptions(options: { bracketColorizationOptions?: { enabled: boolean; independentColorPoolPerBracketType?: boolean } }) {
+			this.updates.push(options);
 		}
 
 		dispose() {
@@ -355,6 +361,20 @@ describe('undo history per tab', () => {
 	}
 
 	// ------------------------------------------------------- the reported defect
+
+	test('a tab model turns bracket pair colouring off where Monaco reads it', () => {
+		// Monaco 0.55.1 seeds the model's colouring from the standalone
+		// configuration, not from `editor.create`'s `bracketPairColorization`;
+		// setting the editor option alone left the yellow bracket pairs on screen.
+		const h = setup();
+		const id = h.open('/docs/brackets.md', '[a](b)');
+		h.show(id);
+
+		assert.deepEqual(h.modelOf(id)?.updates.at(-1)?.bracketColorizationOptions, {
+			enabled: false,
+			independentColorPoolPerBracketType: false,
+		});
+	});
 
 	test('an edit can still be undone after switching to another tab and back', () => {
 		// #391, verbatim: "Switch to another tab and back, then press Ctrl/⌘+Z —

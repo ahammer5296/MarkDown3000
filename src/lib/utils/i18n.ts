@@ -240,6 +240,7 @@ const en = {
         newFile: 'New File',
         newWindow: 'New Window',
         openFile: 'Open File',
+        openRecent: 'Open Recent',
         save: 'Save',
         saveAs: 'Save As',
         reloadFromDisk: 'Reload from Disk',

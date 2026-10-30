@@ -13,6 +13,7 @@
 	import { TitleBarPlatform } from '../stores/titleBarPlatform.svelte.js';
 	import { canExportTab } from '../utils/tabFileActions.js';
 	import { openNewWindow, openPinnedTagWindow } from '../utils/pinnedTagWindow.js';
+	import { basename } from '../utils/pathIdentity.js';
 	import { getVersion } from '@tauri-apps/api/app';
 	import { TAG_COLORS, TitleBarPopovers, containClick, scopeLine } from '../stores/titleBarPopovers.svelte.js';
 
@@ -61,6 +62,8 @@
 		onSetTheme,
 		onopenSettings,
 		onfind,
+		recentFiles = [],
+		onopenRecent,
 	} = $props<{
 		isFocused: boolean;
 		isScrolled: boolean;
@@ -106,6 +109,8 @@
 		onSetTheme?: (theme: string) => void;
 		onopenSettings?: () => void;
 		onfind?: () => void;
+		recentFiles?: string[];
+		onopenRecent?: (file: string) => void;
 	}>();
 
 	const appWindow = getCurrentWindow();
@@ -118,6 +123,8 @@
 	let modifier = $derived(titleBarPlatform.modifier);
 
 	let isWin11 = $state(false);
+	/** The recent-files list inside the home menu, expanded by its own item. */
+	let recentOpen = $state(false);
 	const popovers = new TitleBarPopovers();
 
 	export function openTagEditor() {
@@ -301,6 +308,7 @@
 					e.stopPropagation();
 					popovers.homeMenuOpen = !popovers.homeMenuOpen;
 					if (popovers.homeMenuOpen) {
+						recentOpen = false;
 						popovers.themeMenuOpen = false;
 						popovers.kebabMenuOpen = false;
 						hideTooltip();
@@ -382,6 +390,34 @@
 				{t('menu.openFile', currentLanguage)}
 				<span class="menu-shortcut">{shortcutLabel('file-open', modifier)}</span>
 			</button>
+			<button
+				class="home-menu-item"
+				aria-expanded={recentOpen}
+				onclick={() => (recentOpen = !recentOpen)}>
+				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+					><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
+				{t('menu.openRecent', currentLanguage)}
+				<span class="recent-chevron" class:open={recentOpen}>›</span>
+			</button>
+			{#if recentOpen}
+				<div class="recent-list">
+					{#if recentFiles.length === 0}
+						<div class="recent-empty">{t('home.noRecentFiles', currentLanguage)}</div>
+					{:else}
+						{#each recentFiles.slice(0, 10) as file (file)}
+							<button
+								class="home-menu-item recent-item"
+								title={file}
+								onclick={() => {
+									popovers.homeMenuOpen = false;
+									onopenRecent?.(file);
+								}}>
+								{basename(file)}
+							</button>
+						{/each}
+					{/if}
+				</div>
+			{/if}
 			<button
 				class="home-menu-item"
 				onclick={() => {
@@ -1602,6 +1638,45 @@
 		height: 1px;
 		background-color: var(--color-border-default);
 		margin: 4px 0;
+	}
+
+	/* The recent list opened by its own menu row: a quiet, indented column so
+	   it reads as part of that row rather than as six more menu entries. */
+	.recent-chevron {
+		margin-left: auto;
+		font-size: 14px;
+		line-height: 1;
+		color: var(--color-fg-muted);
+		transition: transform 0.15s ease;
+	}
+
+	.recent-chevron.open {
+		transform: rotate(90deg);
+	}
+
+	.recent-list {
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
+		margin: 0 4px 2px 14px;
+		padding-left: 8px;
+		border-left: 1px solid var(--color-border-default);
+	}
+
+	.recent-item {
+		display: block;
+		max-width: 100%;
+		padding: 5px 8px;
+		font-size: 12px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.recent-empty {
+		padding: 5px 8px;
+		font-size: 12px;
+		color: var(--color-fg-muted);
 	}
 
 	.home-menu-footer {

@@ -2645,6 +2645,8 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 		zoomLevel={settings.zoomLevel}
 		onnewFile={handleNewFile}
 		onopenFile={selectFile}
+		{recentFiles}
+		onopenRecent={(path) => loadMarkdown(path)}
 		onopenFolder={selectFolder}
 		onmergeAllWindows={mergeAllWindowsHere}
 		onclosetag={closeWindowTag}
@@ -2686,6 +2688,8 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 		zoomLevel={settings.zoomLevel}
 		onnewFile={handleNewFile}
 		onopenFile={selectFile}
+		{recentFiles}
+		onopenRecent={(path) => loadMarkdown(path)}
 		onopenFolder={selectFolder}
 		onmergeAllWindows={mergeAllWindowsHere}
 		onclosetag={closeWindowTag}

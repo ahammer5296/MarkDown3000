@@ -90,6 +90,17 @@ export function getTabModel(tabId: string, create: () => TextModel): TextModel {
 	if (existing && !existing.isDisposed()) return existing;
 
 	const model = create();
+	// Monaco 0.55.1 reads bracket colouring from the MODEL, not from the editor
+	// option of the same name: `modelService._readModelOptions` seeds it from
+	// the standalone configuration, and `bracketPairColorization` on
+	// `editor.create` never reaches the model. Setting it here — before the
+	// model is attached — is what actually turns the yellow/orange bracket
+	// pairs off for every document. The editor option stays in
+	// `createdEditorOptions` alongside `matchBrackets` because those two are
+	// view options and do work there.
+	model.updateOptions({
+		bracketColorizationOptions: { enabled: false, independentColorPoolPerBracketType: false },
+	});
 	models.set(tabId, model);
 	return model;
 }
