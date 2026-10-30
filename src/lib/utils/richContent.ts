@@ -100,7 +100,7 @@ function lazyLibrary<T>(load: () => Promise<T>) {
 const highlighter = lazyLibrary(async () => {
 	const [hljsModule, svelteModule] = await Promise.all([
 		import('highlight.js/lib/common'),
-		import('highlightjs-svelte'),
+		import('highlightjs-svelte/dist/index.mjs'),
 	]);
 	const hljs = (hljsModule as any).default;
 	try {

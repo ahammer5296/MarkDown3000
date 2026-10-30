@@ -196,7 +196,8 @@ describe('shortcut registry', () => {
 		// managed — and the link button carried no shortcut at all before this.
 		for (const platform of PLATFORMS) {
 			const chord = platform.mac ? 'Meta+K' : 'Ctrl+K';
-			assert.deepEqual(editorKeymap(platform.mac, platform.os).get('fmt-link'), [chord], platform.name);
+			const withShift = platform.mac ? 'Shift+Meta+K' : 'Ctrl+Shift+K';
+			assert.deepEqual(editorKeymap(platform.mac, platform.os).get('fmt-link'), [chord, withShift], platform.name);
 			assert.equal(
 				SHORTCUTS.find((entry) => entry.id === 'fmt-link')?.chords[0],
 				'Mod+K',

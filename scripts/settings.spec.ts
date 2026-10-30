@@ -499,7 +499,7 @@ describe('settings persistence', async () => {
 		const store = createStore();
 		// The `storage` listener is only wired up once the effects flush.
 		flushSync();
-		assert.equal(store.theme, 'system');
+		assert.equal(store.theme, 'dark');
 
 		// A real `storage` event through the real `window`, so what is exercised is
 		// the listener the store actually registered — not a callback this test
@@ -520,16 +520,16 @@ describe('settings persistence', async () => {
 	test('an unusable stored theme falls back rather than being applied', () => {
 		assert.equal(resolveTheme('dark'), 'dark');
 		assert.equal(resolveTheme('vscode:Ayu Dark'), 'vscode:Ayu Dark');
-		assert.equal(resolveTheme(null), 'system');
-		assert.equal(resolveTheme('midnight'), 'system');
+		assert.equal(resolveTheme(null), 'dark');
+		assert.equal(resolveTheme('midnight'), 'dark');
 		// A bare `vscode:` names no theme; `theme.replace('vscode:', '')` would ask
 		// Rust to read the file called "".
-		assert.equal(resolveTheme('vscode:'), 'system');
+		assert.equal(resolveTheme('vscode:'), 'dark');
 		assert.equal(isThemeSetting('vscode:'), false);
 		assert.equal(isThemeSetting(42), false);
 
 		resetStorage({ theme: 'midnight' });
-		assert.equal(createStore().theme, 'system');
+		assert.equal(createStore().theme, 'dark');
 		resetStorage({ theme: 'vscode:Ayu Dark' });
 		assert.equal(createStore().theme, 'vscode:Ayu Dark');
 	});
@@ -758,11 +758,11 @@ describe('settings persistence', async () => {
 		assert.equal(resolveLanguageTag(undefined), null);
 	});
 
-	test('system detection falls back to English for unsupported locales', () => {
+	test('system detection is pinned to English, the only interface language', () => {
 		setNavigatorLanguage('ar-EG');
 		assert.equal(detectSystemLanguage(), 'en');
 		setNavigatorLanguage('nb-NO');
-		assert.equal(detectSystemLanguage(), 'no');
+		assert.equal(detectSystemLanguage(), 'en');
 		setNavigatorLanguage('en-US');
 	});
 
@@ -772,7 +772,7 @@ describe('settings persistence', async () => {
 		assert.equal(createStore().language, 'en'); // unchanged default, not the bogus code
 
 		resetStorage();
-		assert.equal(createStore().language, 'ja'); // nothing stored -> detect
+		assert.equal(createStore().language, 'en'); // nothing stored -> the only interface language
 		setNavigatorLanguage('en-US');
 	});
 
@@ -863,7 +863,7 @@ describe('settings persistence', async () => {
 			// The store's own fields are untouched: the record was rejected before
 			// anything could be copied out of it.
 			assert.equal(store.showTabs, true, description);
-			assert.equal(store.statusBar, true, description);
+			assert.equal(store.statusBar, false, description);
 		}
 
 		resetStorage({ 'editor.preZenState': JSON.stringify(USER_SNAPSHOT) });
@@ -897,8 +897,8 @@ describe('settings persistence', async () => {
 
 			assert.equal(store.zenMode, false, description);
 			assert.equal(store.showTabs, true, `${description}: the tab bar is back`);
-			assert.equal(store.statusBar, true, description);
-			assert.equal(store.lineNumbers, 'on', description);
+			assert.equal(store.statusBar, false, description);
+			assert.equal(store.lineNumbers, 'off', description);
 			assert.equal(store.renderLineHighlight, 'line', description);
 			assert.equal(store.showToc, false, description);
 
@@ -1138,7 +1138,7 @@ describe('settings file export and import', async () => {
 		);
 
 		assert.equal(store.zoomLevel, ZOOM_LEVEL_RANGE.max);
-		assert.equal(store.theme, 'system');
+		assert.equal(store.theme, 'dark');
 		assert.equal(store.minimap, true);
 		assert.equal(store.wordWrap, 'off');
 	});

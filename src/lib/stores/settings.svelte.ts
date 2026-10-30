@@ -349,9 +349,9 @@ export interface PreZenState {
 export const DEFAULT_PRE_ZEN_STATE: PreZenState = {
 	renderLineHighlight: 'line',
 	showTabs: true,
-	statusBar: true,
+	statusBar: false,
 	minimap: false,
-	lineNumbers: 'on',
+	lineNumbers: 'off',
 	showToc: false,
 };
 
@@ -477,7 +477,7 @@ export class SettingsStore {
 	wordWrap = $state('on');
 	lineNumbers = $state('off');
 	vimMode = $state(false);
-	statusBar = $state(true);
+	statusBar = $state(false);
 	wordCount = $state(false);
 	renderLineHighlight = $state('line');
 	highlightColor = $state('yellow');

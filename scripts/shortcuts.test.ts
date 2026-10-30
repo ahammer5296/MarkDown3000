@@ -381,7 +381,12 @@ describe('shortcut registry', () => {
 	 * Pinned rather than waived: a new under-translated label fails the test below,
 	 * and has to be added here by name.
 	 */
-	const PARTIALLY_TRANSLATED: Record<string, number> = {};
+	const PARTIALLY_TRANSLATED: Record<string, number> = {
+		// Added for MarkDown3000 and translated only into English so far.
+		'menu.heading4': 25,
+		'menu.heading5': 25,
+		'menu.image': 25,
+	};
 
 	test('every panel label is translated everywhere, or is a named pre-existing gap', () => {
 		// The stated reason for reusing dictionary keys instead of minting new ones
@@ -810,7 +815,7 @@ describe('macOS app menu', () => {
 	});
 
 	test('Quit runs the app exit path, so hot exit still sees it (#962)', () => {
-		const quit = find(buildMenuModel(base), 'Quit Markpad');
+		const quit = find(buildMenuModel(base), 'Quit MarkDown3000');
 		assert.ok(quit.kind === 'item');
 		assert.deepEqual(quit.action, { viewer: 'app-exit' });
 		assert.equal(quit.accelerator, 'CmdOrCtrl+Q');

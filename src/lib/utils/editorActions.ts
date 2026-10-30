@@ -42,6 +42,7 @@ export type EditorActionDeps = {
 	toggleLineMarkerTool: (id: LineMarkerToolId) => void;
 	wrapAsCodeBlock: () => void;
 	insertLink: () => void;
+	insertImage: () => void;
 	insertSimpleTable: () => void;
 	editTable: (operation: TableOperation) => boolean;
 };
@@ -61,6 +62,7 @@ export function editorActions(deps: EditorActionDeps, lang: LanguageCode): Monac
 		toggleLineMarkerTool,
 		wrapAsCodeBlock,
 		insertLink,
+		insertImage,
 		insertSimpleTable,
 		editTable,
 	} = deps;
@@ -293,6 +295,20 @@ export function editorActions(deps: EditorActionDeps, lang: LanguageCode): Monac
 			run: () => toggleLineMarkerTool("fmt-heading-3"),
 		},
 
+		{
+			id: "fmt-heading-4",
+			label: t('menu.heading4', lang),
+			keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Digit4],
+			run: () => toggleLineMarkerTool("fmt-heading-4"),
+		},
+
+		{
+			id: "fmt-heading-5",
+			label: t('menu.heading5', lang),
+			keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Digit5],
+			run: () => toggleLineMarkerTool("fmt-heading-5"),
+		},
+
 		// The three list buttons, which had actions and no keys at all.
 		// Ctrl/Cmd+Shift+7 and +8 are GitHub's documented chords, the same on
 		// both its platforms, and Monaco leaves the whole Ctrl/Cmd+Shift digit
@@ -303,6 +319,7 @@ export function editorActions(deps: EditorActionDeps, lang: LanguageCode): Monac
 			label: t('menu.bulletList', lang),
 			keybindings: [
 				monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Digit8,
+				monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyU,
 			],
 			run: () => toggleLineMarkerTool("fmt-bullet-list"),
 		},
@@ -344,8 +361,20 @@ export function editorActions(deps: EditorActionDeps, lang: LanguageCode): Monac
 			// ends that namespace, which is deliberate and argued in
 			// editor.chords.spec.ts rather than here, because the loss is
 			// keymap-wide rather than one command's.
-			keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyK],
+			keybindings: [
+				monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyK,
+				monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyK,
+			],
 			run: () => insertLink(),
+		},
+
+		{
+			id: "fmt-image",
+			label: t('menu.image', lang),
+			keybindings: [
+				monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyI,
+			],
+			run: () => insertImage(),
 		},
 
 		{

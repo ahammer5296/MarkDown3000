@@ -61,6 +61,9 @@ class FakeRange {
 	isEmpty() {
 		return this.startLineNumber === this.endLineNumber && this.startColumn === this.endColumn;
 	}
+	getStartPosition() {
+		return { lineNumber: this.startLineNumber, column: this.startColumn };
+	}
 }
 
 const monacoStub = { Range: FakeRange, Selection: FakeRange };
@@ -108,9 +111,13 @@ function createDocument(initial: string) {
 		setValue: (text: string) => void (buffer = text),
 		getModel: () => model,
 		getPosition: () => ({ lineNumber: 1, column: buffer.length + 1 }),
-		getSelection: () => selection,
+		// Monaco always has a selection; with no drag it is the caret. The tests
+		// rely on that when an image is inserted at the cursor.
+		getSelection: () => selection ?? new FakeRange(1, buffer.length + 1, 1, buffer.length + 1),
 		getSelections: () => [new FakeRange(1, buffer.length + 1, 1, buffer.length + 1)],
 		setSelections: () => {},
+		setSelection: () => {},
+		setPosition: () => {},
 		getTargetAtClientPoint: () => null,
 		// Every paste and drop is its own undo step; `undoStack` below models one
 		// entry per edit already.
@@ -197,6 +204,7 @@ function createBackend(clipboardImage: string | null, clipboardFiles: string[] |
 
 type Component = {
 	paste: () => Promise<void>;
+	pasteImage: () => Promise<void>;
 	drop: (path: string, x: number, y: number) => Promise<void>;
 	cut: () => Promise<void>;
 	contentChange: ((e: ChangeEvent) => void)[];
@@ -218,6 +226,8 @@ function createComponent(backend: Backend, editor: unknown): Component {
 	});
 	return {
 		paste: () => clipboard.pasteFromClipboard(deps),
+		// Ctrl+Shift+I: the image command, where the clipboard image is read.
+		pasteImage: () => clipboard.insertImageFromClipboard(deps),
 		drop: (path, x, y) => clipboard.handleDroppedFile(deps, path, x, y),
 		cut: () => clipboard.cutToClipboard(deps),
 		contentChange: [() => doc.contentChanged()],
@@ -250,11 +260,11 @@ const rawContentOf = (id: string) => tabManager.tabs.find((tab) => tab.id === id
 
 // ---------------------------------------------------------------- the regression
 
-test('undo after pasting an image touches nothing on disk', async () => {
+test('undo after inserting an image touches nothing on disk', async () => {
 	const { backend, doc, component } = setup({ clipboardImage: PASTED_IMAGE });
 	const tab = openTab('/Users/me/notes/report.md');
 
-	await component.paste();
+	await component.pasteImage();
 	const embed = doc.text();
 	assert.match(embed, /^!\[alt\]\(img\/paste_\d+\.png\)$/, 'the paste did not insert an embed');
 
@@ -335,11 +345,11 @@ test('an undo in one tab does not reach into another tab that dropped an image',
 // These pass today and would also pass for an editor that had stopped
 // inserting images altogether, which is what they are here to stop.
 
-test('pasting an image still copies it and inserts the embed', async () => {
+test('inserting an image still copies it and inserts the embed', async () => {
 	const { backend, doc, component } = setup({ clipboardImage: PASTED_IMAGE });
 	openTab('/Users/me/notes/report.md');
 
-	await component.paste();
+	await component.pasteImage();
 
 	const save = backend.calls.find((call) => call.cmd === 'save_image');
 	assert.ok(save, 'the pasted image was never written');
@@ -349,23 +359,20 @@ test('pasting an image still copies it and inserts the embed', async () => {
 	assert.match(doc.text(), /^!\[alt\]\(img\/paste_\d+\.png\)$/);
 });
 
-test('pasting image files copied in a file manager copies them as a drop does (#768)', async () => {
-	// Finder can put a preview image on the clipboard beside the files; the
-	// files are what the user copied, so they win and the preview is not read.
+test('inserting image files copied in a file manager is no longer part of paste', async () => {
+	// Ctrl+V is text only now. The file-list branch that used to live there was
+	// removed with the rest of paste's transformations, and Ctrl+Shift+I reads a
+	// URL or a bitmap, not files. Dropping the files is the way to embed them.
 	const { backend, doc, component } = setup({
-		clipboardFiles: ['/Users/me/pictures/a.png', '/Users/me/notes/other.md', '/Users/me/pictures/b.JPG'],
+		clipboardFiles: ['/Users/me/pictures/a.png'],
 		clipboardImage: PASTED_IMAGE,
 	});
 	openTab('/Users/me/notes/report.md');
 
 	await component.paste();
 
-	assert.deepEqual(
-		backend.calls.filter((call) => call.cmd === 'copy_file_to_img').map((call) => call.args.srcPath),
-		['/Users/me/pictures/a.png', '/Users/me/pictures/b.JPG'],
-	);
-	assert.equal(backend.calls.filter((call) => call.cmd === 'save_image').length, 0);
-	assert.equal(doc.text(), '![alt](img/a.png)\n![alt](img/b.JPG)');
+	assert.equal(doc.text(), '', 'paste inserted something other than the clipboard text');
+	assert.equal(backend.calls.filter((call) => call.cmd === 'copy_file_to_img').length, 0);
 });
 
 test('dropping a file still copies it and inserts the embed', async () => {
@@ -385,7 +392,7 @@ test('dropping a file still copies it and inserts the embed', async () => {
 
 // ------------------------------------------------- a tab switch during the write
 
-test('an image pasted in one tab is not linked into the tab switched to meanwhile', async () => {
+test('an image inserted in one tab is not linked into the tab switched to meanwhile', async () => {
 	const { backend, doc, component } = setup({ clipboardImage: PASTED_IMAGE });
 	const tabA = openTab('/Users/me/notes/a.md');
 	let tabB = '';
@@ -395,7 +402,7 @@ test('an image pasted in one tab is not linked into the tab switched to meanwhil
 		doc.loadModel('notes in B');
 	};
 
-	await component.paste();
+	await component.pasteImage();
 
 	assert.ok(backend.calls.some((call) => call.cmd === 'save_image'), 'precondition: the image was written');
 	assert.equal(doc.text(), 'notes in B', "the link to a.md's image landed in b.md, where it resolves to nothing");

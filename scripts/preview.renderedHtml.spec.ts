@@ -50,6 +50,8 @@ describe('rendered HTML field', () => {
 		tabManager.addNewTab();
 		const tab = tabManager.activeTab!;
 		tab.isEditing = true;
+		// A new tab opens split; this test is about the edit-only pane.
+		tab.isSplit = false;
 		tabManager.updateTabRawContent(tab.id, '# notes\n\nsomething worth exporting\n');
 
 		assert.equal(tab.isSplit, false);

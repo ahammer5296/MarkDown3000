@@ -407,7 +407,8 @@ describe('document session', () => {
 			settings.newFileDefaultMode = preference;
 			tabManager.addNewTab();
 			assert.equal(tabManager.activeTab!.isEditing, preference);
-			assert.equal(tabManager.activeTab!.isSplit, false);
+			// A new document opens as a split, the way MacDown 3000 does.
+			assert.equal(tabManager.activeTab!.isSplit, true);
 		}
 	});
 

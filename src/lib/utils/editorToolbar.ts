@@ -37,10 +37,13 @@ const BASE_TOOLBAR_TOOLS: ReadonlyArray<Omit<EditorToolbarTool, 'shortcut'>> = [
 	{ id: 'fmt-heading-1', label: 'H1', labelKey: 'menu.heading1', group: 'block' },
 	{ id: 'fmt-heading-2', label: 'H2', labelKey: 'menu.heading2', group: 'block' },
 	{ id: 'fmt-heading-3', label: 'H3', labelKey: 'menu.heading3', group: 'block' },
+	{ id: 'fmt-heading-4', label: 'H4', labelKey: 'menu.heading4', group: 'block' },
+	{ id: 'fmt-heading-5', label: 'H5', labelKey: 'menu.heading5', group: 'block' },
 	{ id: 'fmt-bullet-list', label: '-', labelKey: 'menu.bulletList', group: 'list' },
 	{ id: 'fmt-numbered-list', label: '1.', labelKey: 'menu.numberedList', group: 'list' },
 	{ id: 'fmt-checklist', label: '[ ]', labelKey: 'menu.checklist', group: 'list' },
 	{ id: 'fmt-link', label: '[]', labelKey: 'menu.link', group: 'insert' },
+	{ id: 'fmt-image', label: 'img', labelKey: 'menu.image', group: 'insert' },
 	{ id: 'insert-table-simple', label: '#', labelKey: 'menu.insertTable', group: 'insert' },
 ];
 
@@ -142,6 +145,8 @@ const LINE_MARKERS = {
 	'fmt-heading-1': { prefix: INDENT, own: /^#\s+/, render: () => '# ', competing: ANY_HEADING },
 	'fmt-heading-2': { prefix: INDENT, own: /^##\s+/, render: () => '## ', competing: ANY_HEADING },
 	'fmt-heading-3': { prefix: INDENT, own: /^###\s+/, render: () => '### ', competing: ANY_HEADING },
+	'fmt-heading-4': { prefix: INDENT, own: /^####\s+/, render: () => '#### ', competing: ANY_HEADING },
+	'fmt-heading-5': { prefix: INDENT, own: /^#####\s+/, render: () => '##### ', competing: ANY_HEADING },
 } satisfies Record<string, LineMarker>;
 
 export type LineMarkerToolId = keyof typeof LINE_MARKERS;

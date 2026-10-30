@@ -255,6 +255,26 @@ describe('Monaco chord ownership', () => {
 				'code-folding namespace nobody can reach was the trade being made silently in the other direction.',
 		},
 		{
+			action: 'fmt-link',
+			chords: { macOS: 'Shift+Meta+K', Windows: 'Ctrl+Shift+K', Linux: 'Ctrl+Shift+K' },
+			monaco: 'editor.action.deleteLines',
+			why:
+				'Ctrl/Cmd+Shift+K is Delete Line in Monaco, and MarkDown3000 binds it to Insert Link beside ' +
+				'Ctrl/Cmd+K, at the reader’s request: the second chord is the one a MacDown 3000 user reaches ' +
+				'for, and it must not be two keystrokes away. Delete Line stays reachable from the command ' +
+				'palette (Ctrl/Cmd+P) and from the editor context menu, so nothing is lost, only moved.',
+		},
+		{
+			action: 'fmt-image',
+			chords: { Linux: 'Ctrl+Shift+I' },
+			monaco: 'editor.action.formatDocument',
+			why:
+				'Ctrl+Shift+I is Monaco’s Format Document on Linux only, and a Markdown buffer has nothing to ' +
+				'format: the command is a no-op on the grammar this app edits. The reader asked for ' +
+				'Ctrl+Shift+I as Insert Image, beside Insert Link’s Ctrl+K family, and it is the same key on ' +
+				'every platform for that reason.',
+		},
+		{
 			action: 'fmt-italic',
 			chords: { macOS: 'Meta+I', Windows: 'Ctrl+I', Linux: 'Ctrl+I' },
 			monaco: 'editor.action.triggerSuggest',

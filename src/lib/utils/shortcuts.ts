@@ -239,12 +239,14 @@ export const SHORTCUTS: readonly ShortcutEntry[] = [
 	{ id: 'fmt-heading-1', labelKey: 'menu.heading1', chords: ['Mod+1'], group: 'edit', editorAction: true },
 	{ id: 'fmt-heading-2', labelKey: 'menu.heading2', chords: ['Mod+2'], group: 'edit', editorAction: true },
 	{ id: 'fmt-heading-3', labelKey: 'menu.heading3', chords: ['Mod+3'], group: 'edit', editorAction: true },
+	{ id: 'fmt-heading-4', labelKey: 'menu.heading4', chords: ['Mod+4'], group: 'edit', editorAction: true },
+	{ id: 'fmt-heading-5', labelKey: 'menu.heading5', chords: ['Mod+5'], group: 'edit', editorAction: true },
 	// GitHub's documented ordered/unordered list chords, identical on both
 	// platforms ("Inserts Markdown formatting for an ordered list" / "…an
 	// unordered list"). Numbered is 7 and bulleted is 8 because that is the way
 	// round GitHub has them, not because either digit resembles a list.
 	{ id: 'fmt-numbered-list', labelKey: 'menu.numberedList', chords: ['Mod+Shift+7'], group: 'edit', editorAction: true },
-	{ id: 'fmt-bullet-list', labelKey: 'menu.bulletList', chords: ['Mod+Shift+8'], group: 'edit', editorAction: true },
+	{ id: 'fmt-bullet-list', labelKey: 'menu.bulletList', chords: ['Mod+Shift+8', 'Mod+Shift+U'], group: 'edit', editorAction: true },
 	// 9 IS ARBITRARY, and deliberately not dressed up as a convention: GitHub
 	// documents no task-list chord at all, and neither does Typora or Obsidian.
 	// The two that do disagree and are both taken here — Bear's `Cmd+T` is New
@@ -263,7 +265,15 @@ export const SHORTCUTS: readonly ShortcutEntry[] = [
 		// Taking it means Mod+K stops being a chord PREFIX, which is what
 		// `insert-table-simple` and `table-insert-column` used to hang off. What
 		// that costs on Monaco's side is argued in editor.chords.spec.ts.
-		chords: ['Mod+K'],
+		chords: ['Mod+K', 'Mod+Shift+K'],
+		group: 'edit',
+		editorAction: true,
+	},
+	{
+		id: 'fmt-image',
+		labelKey: 'menu.image',
+		// Ctrl/Cmd+Shift+I, next to Insert Link's Ctrl/Cmd+K family.
+		chords: ['Mod+Shift+I'],
 		group: 'edit',
 		editorAction: true,
 	},

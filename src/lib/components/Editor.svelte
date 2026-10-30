@@ -320,14 +320,35 @@
 			model.getLineMaxColumn(endLine),
 		);
 		const lines = model.getValueInRange(range).split(/\r?\n/);
+		const selected = model.getValueInRange(selection);
+		const replacement = transform(lines).join(model.getEOL());
 		editor.pushUndoStop();
 		editor.executeEdits(source, [
 			{
 				range,
-				text: transform(lines).join(model.getEOL()),
+				text: replacement,
 				forceMoveMarkers: true,
 			},
 		]);
+
+		// The marker is inserted before the text, so Monaco's mapped selection
+		// would swallow it. Keep the reader's own fragment selected instead:
+		// the text a list toggle rewrites is unchanged, so it can be found again
+		// in the transformed lines.
+		if (selected) {
+			const at = replacement.indexOf(selected);
+			if (at >= 0) {
+				const base = model.getOffsetAt(range.getStartPosition());
+				const start = model.getPositionAt(base + at);
+				const end = model.getPositionAt(base + at + selected.length);
+				editor.setSelection({
+					startLineNumber: start.lineNumber,
+					startColumn: start.column,
+					endLineNumber: end.lineNumber,
+					endColumn: end.column,
+				});
+			}
+		}
 	};
 
 	// Which marker each of these tools owns, and what it replaces, lives in
@@ -348,7 +369,8 @@
 
 	// utils/editorEdits.ts.
 	const wrapAsCodeBlock = () => editorEdits.wrapAsCodeBlock(editor);
-	const insertLink = () => editorEdits.insertLink(editor);
+	const insertLink = () => editorClipboard.insertLinkFromClipboard(clipboard);
+	const insertImage = () => editorClipboard.insertImageFromClipboard(clipboard);
 
 	/**
 	 * Every action whose label comes from `t()`, rebuilt when the UI language
@@ -371,6 +393,7 @@
 				toggleLineMarkerTool,
 				wrapAsCodeBlock,
 				insertLink,
+				insertImage,
 				insertSimpleTable,
 				editTable,
 			},

@@ -26,10 +26,13 @@ describe('editor toolbar', () => {
 			'fmt-heading-1',
 			'fmt-heading-2',
 			'fmt-heading-3',
+			'fmt-heading-4',
+			'fmt-heading-5',
 			'fmt-bullet-list',
 			'fmt-numbered-list',
 			'fmt-checklist',
 			'fmt-link',
+			'fmt-image',
 			'insert-table-simple',
 		]);
 	});
@@ -93,10 +96,10 @@ describe('editor toolbar', () => {
 
 		assert.equal(tools[0]?.id, 'fmt-italic');
 		assert.equal(tools.some((tool) => tool.id === 'fmt-bold'), false);
-		// 15 tools in the catalogue, one hidden. Counted rather than derived from
+		// 18 tools in the catalogue, one hidden. Counted rather than derived from
 		// the default order: `DEFAULT_EDITOR_TOOLBAR_ORDER.length - 1` shrinks with
 		// the catalogue and stays true.
-		assert.equal(tools.length, 14);
+		assert.equal(tools.length, 17);
 	});
 
 	test('toolbar reorder helpers resolve drag and keyboard moves', () => {
@@ -117,6 +120,8 @@ describe('editor toolbar', () => {
 			'fmt-heading-1',
 			'fmt-heading-2',
 			'fmt-heading-3',
+			'fmt-heading-4',
+			'fmt-heading-5',
 		]);
 
 		for (const id of LINE_MARKER_TOOL_IDS) {

@@ -28,7 +28,7 @@ import { resolveExportImagePath } from '../src/lib/utils/exportHtml.js';
 import { DEFAULT_IMAGE_DIRECTORY, documentParentDir, encodeImageDestination, imageEmbed, resolveImageDirectory } from '../src/lib/utils/imageEmbed.js';
 import { resolveDocumentRelativePath } from '../src/lib/utils/markdown.js';
 import { buildPasteProbe, findTokenAtOffset, getFrontMatterLineCount, isCodeToken, isInFrontMatter, isLinkifyPasteTarget, type PasteContextToken, shouldLinkifyPastedUrl } from '../src/lib/utils/pasteContext.js';
-import { clipboardTextForSelection, type EditingEditor, insertLink, insertTextAtCursor, wrapAsCodeBlock } from '../src/lib/utils/editorEdits.js';
+import { clipboardTextForSelection, type EditingEditor, insertImage, insertLink, insertTextAtCursor, wrapAsCodeBlock } from '../src/lib/utils/editorEdits.js';
 import { mountAfterLoad } from '../src/lib/utils/editorMount.js';
 import { pasteFromClipboard } from '../src/lib/utils/editorClipboard.js';
 import { stubTauriInvoke } from './tauriInvoke.js';
@@ -1265,33 +1265,10 @@ describe('paste URL context', () => {
 		});
 	}
 
-	test('the paste path consults the context guard before building a link', () => {
-		// The guard the paste path calls, over a model and the primary selection:
-		// the lines above the caret go through Monaco's tokenizer for markdown.
-		const languages: string[] = [];
-		const model = (lines: string[]) => ({
-			getLanguageId: () => 'markdown',
-			getValue: () => lines.join('\n'),
-			getLinesContent: () => lines,
-		});
-		const monacoEditor = {
-			tokenize: (text: string, languageId: string) => {
-				languages.push(languageId);
-				return tokenize(text);
-			},
-		};
-		const fenced = ['```', 'const a = ', '```'];
-		assert.equal(isLinkifyPasteTarget(model(fenced), { startLineNumber: 2, startColumn: 11 }, monacoEditor), false, 'a URL pasted in code stays bare');
-		assert.equal(isLinkifyPasteTarget(model(['```', 'code', '```', 'prose ']), { startLineNumber: 4, startColumn: 7 }, monacoEditor), true);
-		// Only the lines up to the caret count: a fence opened below it is not one the caret is in.
-		assert.equal(isLinkifyPasteTarget(model(['prose ', '```', 'code']), { startLineNumber: 1, startColumn: 7 }, monacoEditor), true);
-		assert.ok(languages.length > 0 && languages.every((id) => id === 'markdown'), `tokenized as ${languages}`);
-	});
-
-	test('the paste path consults the context guard before building a link', async (t) => {
-		// The editor's own paste handler, with the clipboard holding a URL and the
-		// caret in a fence, then in prose: the guard decides between the bare URL
-		// and `[label](url)`.
+		test('paste inserts the clipboard text and nothing else', async (t) => {
+		// MarkDown3000 keeps paste plain: a URL arrives as a URL, not wrapped in
+		// `[label](url)`, and a copied file or image is not copied into the
+		// document either. Links and images have their own commands.
 		const url = 'https://example.com/a';
 		stubTauriInvoke(t, async (cmd) => (cmd === 'clipboard_read_text' ? url : null));
 		const pasteInto = async (lines: string[], line: number, column: number) => {
@@ -1305,8 +1282,8 @@ describe('paste URL context', () => {
 			};
 			const editor = {
 				focus: () => {},
+				getSelection: () => selection,
 				getModel: () => ({
-					getLanguageId: () => 'markdown',
 					getValue: () => lines.join('\n'),
 					getLinesContent: () => lines,
 				}),
@@ -1325,20 +1302,17 @@ describe('paste URL context', () => {
 						editor: { tokenize: (text: string) => tokenize(text) },
 						Selection: class {},
 					}) as never,
-				// No document path: the image branch is skipped, as for an untitled tab.
 				tabs: { activeTab: { path: undefined } },
 				settings: { imageDirectory: 'img', macosImageScaling: false },
 			});
 			return edits;
 		};
 
-		assert.deepEqual(await pasteInto(['```', 'const a = ', '```'], 2, 11), [{ source: 'paste-text', text: url }], 'a URL pasted in code stays bare');
-		assert.deepEqual(await pasteInto(['```', 'code', '```', 'prose '], 4, 7), [
-			{ source: 'paste-link', text: `[example.com/a](${url})` },
-		]);
+		assert.deepEqual(await pasteInto(['```', 'const a = ', '```'], 2, 11), [{ source: 'paste-text', text: url }], 'in a fence');
+		assert.deepEqual(await pasteInto(['prose '], 1, 7), [{ source: 'paste-text', text: url }], 'in prose');
 	});
 
-	test('a URL pasted into prose still becomes a markdown link', () => {
+test('a URL pasted into prose still becomes a markdown link', () => {
 		assert.equal(linkifiesAt('some prose |here'), true);
 		assert.equal(linkifiesAt('# A heading |'), true);
 		assert.equal(linkifiesAt('- a list item |'), true);
@@ -1473,12 +1447,17 @@ describe('editor clipboard and format tools', () => {
 		isEmpty() {
 			return this.startLineNumber === this.endLineNumber && this.startColumn === this.endColumn;
 		}
+		getStartPosition() {
+			return { lineNumber: this.startLineNumber, column: this.startColumn };
+		}
 	}
 
 	/** An editor over `lines` with one selection, recording the calls the tools make. */
 	function fakeEditor(lines: string[], selection: number[], eol = '\n') {
 		const calls: string[] = [];
 		const edits: Array<{ text: string }> = [];
+		const selections: Array<{ startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number }> = [];
+		const positions: Array<{ lineNumber: number; column: number }> = [];
 		const model = {
 			getLineContent: (line: number) => lines[line - 1],
 			getLineCount: () => lines.length,
@@ -1503,8 +1482,16 @@ describe('editor clipboard and format tools', () => {
 				edits.push(...ops);
 				return true;
 			},
+			setSelection: (value: { startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number }) => {
+				calls.push('setSelection');
+				selections.push(value);
+			},
+			setPosition: (value: { lineNumber: number; column: number }) => {
+				calls.push('setPosition');
+				positions.push(value);
+			},
 		};
-		return { editor: editor as unknown as EditingEditor, calls, edits };
+		return { editor: editor as unknown as EditingEditor, calls, edits, selections, positions };
 	}
 
 	const monaco = { Range: FakeRange } as unknown as Parameters<typeof clipboardTextForSelection>[1];
@@ -1542,8 +1529,36 @@ describe('editor clipboard and format tools', () => {
 			const { editor, calls, edits } = fakeEditor(['hello'], [1, 1, 1, 6]);
 			run(editor);
 			assert.equal(edits.length, 1, name);
-			assert.deepEqual(calls, ['pushUndoStop', 'executeEdits'], `${name} edits inside the undo step typing left open`);
+			// `insertLink` re-selects the label after the edit; the undo stop still
+			// comes first, which is what this test is about.
+			const editsFirst = calls.filter((call) => call !== 'setSelection' && call !== 'setPosition');
+			assert.deepEqual(editsFirst, ['pushUndoStop', 'executeEdits'], `${name} edits inside the undo step typing left open`);
 		}
+	});
+
+	test('a link wraps the selection and keeps it selected', () => {
+		const { editor, edits, selections } = fakeEditor(['hello world'], [1, 7, 1, 12]);
+		insertLink(editor, 'https://example.com');
+
+		assert.equal(edits[0]?.text, '[world](https://example.com)');
+		// The label sits one character in and stays selected afterwards.
+		assert.deepEqual(selections.at(-1), { startLineNumber: 1, startColumn: 8, endLineNumber: 1, endColumn: 13 });
+	});
+
+	test('a link with no selection and no URL leaves the caret between the parentheses', () => {
+		const { editor, edits, positions } = fakeEditor([''], [1, 1, 1, 1]);
+		insertLink(editor, undefined);
+
+		assert.equal(edits[0]?.text, '[]()');
+		assert.deepEqual(positions.at(-1), { lineNumber: 1, column: 4 });
+	});
+
+	test('an image wraps the selection as its alt text', () => {
+		const { editor, edits, selections } = fakeEditor(['a cat'], [1, 1, 1, 6]);
+		insertImage(editor, 'https://example.com/cat.png');
+
+		assert.equal(edits[0]?.text, '![a cat](https://example.com/cat.png)');
+		assert.deepEqual(selections.at(-1), { startLineNumber: 1, startColumn: 3, endLineNumber: 1, endColumn: 8 });
 	});
 });
 
@@ -1647,15 +1662,30 @@ describe('editor colours against the stylesheet', () => {
 		for (const appearance of ['light', 'dark'] as const) {
 			const color = (name: string) => paletteColor(blocks[appearance], name);
 			const byToken = new Map(markdownTokenRules(appearance).map((rule) => [rule.token, rule.foreground]));
-			assert.equal(byToken.get('keyword.md'), color('accent-fg'));
-			assert.equal(byToken.get('string.md'), color('success-fg'));
-			assert.equal(byToken.get('variable.md'), color('success-fg'));
-			assert.equal(byToken.get('strong.md'), color('attention-fg'));
-			assert.equal(byToken.get('emphasis.md'), color('attention-fg'));
-			assert.equal(byToken.get('string.link.md'), color('done-fg'));
-			assert.equal(byToken.get('escape.md'), color('fg-muted'));
-			assert.equal(byToken.get('variable.source.md'), color('fg-default'));
-			assert.equal(byToken.get('keyword.table.header.md'), color('fg-default'));
+			if (appearance === 'light') {
+				assert.equal(byToken.get('keyword.md'), color('accent-fg'));
+				assert.equal(byToken.get('string.md'), color('success-fg'));
+				assert.equal(byToken.get('variable.md'), color('success-fg'));
+				assert.equal(byToken.get('strong.md'), color('attention-fg'));
+				assert.equal(byToken.get('emphasis.md'), color('attention-fg'));
+				assert.equal(byToken.get('string.link.md'), color('done-fg'));
+				assert.equal(byToken.get('escape.md'), color('fg-muted'));
+				assert.equal(byToken.get('variable.source.md'), color('fg-default'));
+				assert.equal(byToken.get('keyword.table.header.md'), color('fg-default'));
+				continue;
+			}
+			// The dark editor is MacDown 3000's, sampled from its own window, so it
+			// is deliberately not the UI accent: teal headings, warm code, orange
+			// emphasis, grey text on #2D2D2D.
+			assert.equal(byToken.get('keyword.md'), '70c8c9', 'teal headings');
+			assert.equal(byToken.get('string.md'), 'd7ba7d', 'warm code');
+			assert.equal(byToken.get('variable.md'), 'd7ba7d');
+			assert.equal(byToken.get('strong.md'), 'e0a96d', 'orange emphasis');
+			assert.equal(byToken.get('emphasis.md'), 'e0a96d');
+			assert.equal(byToken.get('string.link.md'), '7fa6d9');
+			assert.equal(byToken.get('escape.md'), '8a8a8a');
+			assert.equal(byToken.get('variable.source.md'), 'cccccc');
+			assert.equal(byToken.get('keyword.table.header.md'), 'cccccc');
 		}
 	});
 

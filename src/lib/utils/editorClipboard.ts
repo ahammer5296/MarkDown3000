@@ -1,8 +1,6 @@
 import type * as Monaco from 'monaco-editor';
-import { clipboardTextForSelection, insertTextAtCursor } from './editorEdits.js';
-import { routeDroppedFile } from './fileDrop.js';
+import { clipboardTextForSelection, insertImage, insertLink, insertTextAtCursor, URL_LIKE } from './editorEdits.js';
 import { documentParentDir, imageEmbed, resolveImageDirectory } from './imageEmbed.js';
-import { isLinkifyPasteTarget } from './pasteContext.js';
 import { commands } from '../bindings.js';
 
 /**
@@ -37,178 +35,100 @@ export type EditorClipboardDeps = {
  *
  * What cut and copy take: `clipboardTextForSelection` in utils/editorEdits.ts.
  */
+/**
+ * Ctrl/Cmd+V: the clipboard's text, and nothing else.
+ *
+ * MarkDown3000 keeps paste plain by design. This used to linkify a pasted URL,
+ * wrap a selection in `[]()`, save a clipboard image and copy a copied file —
+ * four transformations the reader did not ask for. Links and images have their
+ * own commands now (`fmt-link`, `fmt-image`), and paste only inserts text.
+ */
 export async function pasteFromClipboard(deps: EditorClipboardDeps) {
 	const editor = deps.editor();
-	const monaco = deps.monaco();
 	// Focus first, as `runEditorAction` does, and for the same reason: this
-	// runs from the context menu as well as from ⌘V, and a menu item leaves
-	// the focus on itself. Paste then inserted the text and left no caret —
-	// no blink, and the next ⌘Z went nowhere, which reads as "undo is
-	// broken" rather than "the editor is not focused".
-	//
-	// A no-op on the ⌘V path, where the editor is focused by definition.
+	// runs from the context menu as well as from Ctrl+V, and a menu item
+	// leaves the focus on itself.
 	editor?.focus();
-		try {
-			// The image is written before it is linked, and the reader can
-			// switch tabs while it is: the link then belongs to no other model.
-			const pasteModel = editor.getModel();
-			const tabPath = deps.tabs.activeTab?.path;
-			const parentDir = tabPath ? documentParentDir(tabPath) : null;
-			if (tabPath && parentDir !== null) {
-				const imgDirName = resolveImageDirectory(
-					deps.settings.imageDirectory,
-					tabPath,
-				);
-				const embeds: string[] = [];
+	try {
+		const rawText = await commands.clipboardReadText().catch(() => "");
+		if (!rawText) return;
+		const model = editor.getModel();
+		if (!model) return;
+		const selections = editor.getSelections() ?? [];
+		if (selections.length === 0) return;
+		// Every edit below is a paste, and a paste is its own undo step:
+		// `executeEdits` appends to the step typing left open, so without this
+		// one Ctrl+Z takes back the paste AND the words before it.
+		editor.pushUndoStop();
+		editor.executeEdits(
+			"paste-text",
+			selections.map((selection) => ({
+				range: selection,
+				text: rawText,
+				forceMoveMarkers: true,
+			})),
+		);
+	} catch (err) {
+		console.error("Paste failed:", err);
+	}
+}
 
-				// A file copied in Explorer or Finder is a path on the clipboard,
-				// not pixels (#768). Read it first and copy it as a drop does, so
-				// it keeps its own name and bytes rather than whatever preview the
-				// file manager put beside it.
-				const files = await commands.clipboardReadFileList().catch(() => null);
-				for (const srcPath of files ?? []) {
-					if (routeDroppedFile(srcPath, "editor") !== "insert") continue;
-					const relPath = await commands.copyFileToImg(srcPath, parentDir, imgDirName);
-					embeds.push(imageEmbed(relPath));
-				}
+/** The clipboard's text when it is a bare link target, otherwise nothing. */
+async function clipboardLinkTarget(): Promise<string | undefined> {
+	const text = (await commands.clipboardReadText().catch(() => "")).trim();
+	return URL_LIKE.test(text) ? text : undefined;
+}
 
-				if (embeds.length === 0) {
-					// check for image in clipboard via Rust
-					const base64Image = await commands.clipboardReadImage(deps.settings.macosImageScaling).catch(() => null);
-					if (base64Image) {
-						const filename = `paste_${Date.now()}.png`; // output of Rust command is always PNG
-						const relPath = await commands.saveImage(parentDir, filename, base64Image, imgDirName);
-						embeds.push(imageEmbed(relPath));
-					}
-				}
+/**
+ * Ctrl/Cmd+K and Ctrl/Cmd+Shift+K: make a link out of the selection.
+ *
+ * The URL comes from the clipboard when it holds one; otherwise the
+ * parentheses are left empty for the reader to fill in.
+ */
+export async function insertLinkFromClipboard(deps: EditorClipboardDeps) {
+	const editor = deps.editor();
+	if (!editor) return;
+	editor.focus();
+	insertLink(editor, await clipboardLinkTarget());
+}
 
-				// The written file stays: it is in the first tab's folder, where
-				// the reader can see it, and deleting on a guess is what #368 removed.
-				if (editor.getModel() !== pasteModel) return;
-				const position = editor.getPosition();
-				if (embeds.length > 0 && position) {
-					const selection = editor.getSelection();
-					const range =
-						selection && !selection.isEmpty()
-							? selection
-							: new monaco.Range(
-									position.lineNumber,
-									position.column,
-									position.lineNumber,
-									position.column,
-								);
+/**
+ * Ctrl/Cmd+Shift+I: make an image out of the selection.
+ *
+ * A URL on the clipboard is the destination. Failing that, an image on the
+ * clipboard (a screenshot) is written beside the document and linked, as paste
+ * used to do. Failing both, `![]()` is inserted with the caret in the parens.
+ */
+export async function insertImageFromClipboard(deps: EditorClipboardDeps) {
+	const editor = deps.editor();
+	if (!editor) return;
+	editor.focus();
 
-					editor.pushUndoStop();
-					editor.executeEdits("paste-image", [
-						{
-							range,
-							text: embeds.join("\n"),
-							forceMoveMarkers: true,
-						},
-					]);
+	const url = await clipboardLinkTarget();
+	if (url) {
+		insertImage(editor, url);
+		return;
+	}
 
-					return;
-				}
-			}
-
-			// fall through to text paste via Rust
-			const rawText = await commands.clipboardReadText().catch(() => "");
-			if (!rawText) return;
-			// Every edit below is a paste, and a paste is its own undo step:
-			// `executeEdits` appends to the step typing left open, so without
-			// this one Cmd+Z takes back the paste AND the words before it.
-			editor.pushUndoStop();
-			
-			const text = rawText.trim();
-			const urlRegex = /^(?:(?:https?|file|tauri):\/\/|www\.)[^\s]{2,}$/i;
-			const isUrl = urlRegex.test(text);
-
-			const selections = editor.getSelections();
-			const model = editor.getModel();
-			if (!selections || selections.length === 0 || !model) {
-				insertTextAtCursor(editor, rawText);
-				return;
-			}
-
-			// if it's not a URL or we have no multi-line selection/complex case, just insert
-			const hasSelection = selections.some((s) => !s.isEmpty());
-			const isMultiLine = selections.some((s) => s.startLineNumber !== s.endLineNumber);
-
-			if (!isUrl || isMultiLine || !isLinkifyPasteTarget(model, selections[0], monaco.editor)) {
-				const edits = selections.map(s => ({
-					range: s,
-					text: rawText,
-					forceMoveMarkers: true
-				}));
-				editor.executeEdits("paste-text", edits);
-				return;
-			}
-
-			if (hasSelection) {
-				const edits = selections.map((selection) => {
-					const selectedText = model.getValueInRange(selection);
-					// Pasting a URL over a URL replaces it. Wrapping would
-					// nest the old URL as the link text — and inside
-					// existing link syntax like ![](url) it produces
-					// broken nesting: ![]([old](new)).
-					if (urlRegex.test(selectedText.trim())) {
-						return {
-							range: selection,
-							text,
-							forceMoveMarkers: true,
-						};
-					}
-					const linkUrl = text.toLowerCase().startsWith("www.")
-						? `http://${text}`
-						: text;
-					return {
-						range: selection,
-						text: `[${selectedText}](${linkUrl})`,
-						forceMoveMarkers: true,
-					};
-				});
-				editor.executeEdits("paste-link", edits);
-			} else {
-				const displayText = text.replace(
-					/^(?:https?|file|tauri):\/\/|www\./i,
-					"",
-				);
-				const linkUrl = text.toLowerCase().startsWith("www.")
-					? `http://${text}`
-					: text;
-				const template = `[${displayText}](${linkUrl})`;
-				const edits = selections.map((selection) => {
-					return {
-						range: selection,
-						text: template,
-						forceMoveMarkers: true,
-					};
-				});
-
-				editor.executeEdits("paste-link", edits);
-
-				let accumulatedShift = 0;
-				let lastLine = -1;
-				const newSelections = selections.map((s) => {
-					if (s.startLineNumber !== lastLine) {
-						accumulatedShift = 0;
-						lastLine = s.startLineNumber;
-					}
-					const startColumn = s.startColumn + accumulatedShift + 1;
-					const endColumn = startColumn + displayText.length;
-					accumulatedShift += template.length;
-					return new monaco.Selection(
-						s.startLineNumber,
-						startColumn,
-						s.startLineNumber,
-						endColumn,
-					);
-				});
-				editor.setSelections(newSelections);
-			}
-		} catch (err) {
-			console.error("Paste failed:", err);
+	const model = editor.getModel();
+	const tabPath = deps.tabs.activeTab?.path;
+	const parentDir = tabPath ? documentParentDir(tabPath) : null;
+	if (tabPath && parentDir !== null && model) {
+		const imgDirName = resolveImageDirectory(deps.settings.imageDirectory, tabPath);
+		const base64Image = await commands
+			.clipboardReadImage(deps.settings.macosImageScaling)
+			.catch(() => null);
+		if (base64Image) {
+			const filename = `paste_${Date.now()}.png`;
+			const relPath = await commands.saveImage(parentDir, filename, base64Image, imgDirName);
+			// A tab switch during the write would put the link in another document.
+			if (editor.getModel() !== model) return;
+			insertTextAtCursor(editor, imageEmbed(relPath));
+			return;
 		}
+	}
+
+	insertImage(editor);
 }
 
 export async function copyToClipboard(deps: EditorClipboardDeps) {
