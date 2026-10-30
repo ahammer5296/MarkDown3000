@@ -1642,6 +1642,39 @@ describe('tabs the store builds', () => {
 		assert.deepEqual(tabManager.tabs.map((tab) => tab.title), ['Unbenannt 1', 'Unbenannt 2']);
 	});
 
+	test('a launch opens restored documents at the top, not at the saved preview anchor', () => {
+		// The snapshot records where the reader was; the launch deliberately does
+		// not restore it. Restoring only the preview made a window reopen halfway
+		// down with its title clipped while the editor sat on line 1, and the
+		// anchor was then written back from that scroll on every launch.
+		tabManager.restoreState(
+			JSON.stringify({
+				version: 2,
+				activeTabId: 'restored',
+				tabs: [
+					{
+						id: 'restored',
+						path: '/notes/a.md',
+						title: 'a.md',
+						isEditing: false,
+						isSplit: true,
+						splitRatio: 0.5,
+						isScrollSynced: false,
+						scrollTop: 161,
+						scrollPercentage: 0.25,
+						anchorLine: 3,
+					},
+				],
+			}),
+		);
+
+		const tab = tabManager.activeTab!;
+		assert.equal(tab.title, 'a.md');
+		assert.equal(tab.scrollTop, 0);
+		assert.equal(tab.scrollPercentage, 0);
+		assert.equal(tab.anchorLine, 0);
+	});
+
 	test('a percentage is not invented to go with the anchor', () => {
 		// The view state carries `scrollTop` but neither height, so no fraction of
 		// the scrollable range can be computed from it. `anchorLine` is the first

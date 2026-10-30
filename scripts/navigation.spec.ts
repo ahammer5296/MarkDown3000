@@ -1021,7 +1021,11 @@ describe('tab reading position', () => {
 		assert.equal(arrived.anchorLine, 812);
 
 		tabManager.restoreState(tabManager.serializeState());
-		assert.equal(tabManager.tabs.find((item) => item.path === '/notes/a.md')?.anchorLine, 812);
+		// The snapshot still carries 812, but a launch deliberately opens the
+		// document at the top: restoring the saved preview anchor without an
+		// editor position to match put a window back part-way down with its
+		// title clipped. See `restoreState`.
+		assert.equal(tabManager.tabs.find((item) => item.path === '/notes/a.md')?.anchorLine, 0);
 	});
 
 	/* ------------------------------------------------------------------ */

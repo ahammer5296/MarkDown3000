@@ -502,13 +502,23 @@ class TabManager {
 						path: saved.path,
 						title: typeof saved.title === 'string' && saved.title !== '' ? saved.title : filename,
 						...createFileHistory(saved.path),
-						scrollTop: typeof saved.scrollTop === 'number' ? saved.scrollTop : 0,
+						// A launch opens every document at its beginning, the way
+						// MacDown 3000 does. The snapshot still records the three
+						// reading-position fields, but restoring them here restored
+						// only the preview: the editor has no persisted position, so
+						// a window came back with its preview part-way down, its title
+						// clipped, and the editor on line 1 — and because scrolling
+						// the preview then wrote that anchor back, the offset stuck
+						// for every later launch too. Within a session, tab switching
+						// still returns to a tab's own position.
+						scrollTop: 0,
 						isEditing: saved.isEditing === true,
-						scrollPercentage: typeof saved.scrollPercentage === 'number' ? saved.scrollPercentage : 0,
+						scrollPercentage: 0,
 						// The brand is phantom, so nothing of it survives JSON — which is
 						// exactly why the read side has to re-declare what came back.
 						// `serializeState` wrote a renderer line; this says so again.
-						anchorLine: asRendererLine(typeof saved.anchorLine === 'number' ? saved.anchorLine : 0),
+						// Not restored — see the comment above.
+						anchorLine: asRendererLine(0),
 						// `scrollHistory`, `scrollFuture` and `foldOverrides` start empty:
 						// not persisted — see serializeState.
 						isSplit: saved.isSplit === true,
