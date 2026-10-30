@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { DEFAULT_EDITOR_TOOLBAR_ORDER, getEditorToolbarAdjacentMove, getEditorToolbarReorderMove, getEditorToolbarTools, getVisibleEditorToolbarTools, INLINE_WRAP_TOOL_IDS, inlineWrapEdit, inlineWrapSelectionAfter, type InlineWrapToolId, LINE_MARKER_TOOL_IDS, type LineMarkerToolId, normalizeEditorToolbarHidden, normalizeEditorToolbarOrder, toggleInlineWrap, toggleLineMarker } from '../src/lib/utils/editorToolbar.js';
+import { DEFAULT_EDITOR_TOOLBAR_ORDER, getEditorToolbarAdjacentMove, getEditorToolbarReorderMove, getEditorToolbarTools, getVisibleEditorToolbarTools, INLINE_WRAP_TOOL_IDS, inlineWrapEdit, inlineWrapSelectionAfter, type InlineWrapToolId, LINE_MARKER_TOOL_IDS, type LineMarkerToolId, normalizeEditorToolbarHidden, normalizeEditorToolbarOrder, remapLineMarkerSelection, toggleInlineWrap, toggleLineMarker } from '../src/lib/utils/editorToolbar.js';
 import { DEFAULT_TITLEBAR_TOOLBAR_ORDER, getConfiguredTitlebarToolbarIds, getTitlebarToolbarActions, getTitlebarToolbarAdjacentMove, getTitlebarToolbarReorderMove, normalizeTitlebarToolbarHidden, normalizeTitlebarToolbarOrder, normalizeTitlebarToolbarPlacement, viewModeOf, visibleTitlebarActionIds } from '../src/lib/utils/titlebarToolbar.js';
 
 describe('editor toolbar', () => {
@@ -288,6 +288,170 @@ describe('editor toolbar', () => {
 
 	test('a bracketed link at the head of a list item is not read as a task box', () => {
 		assert.deepEqual(toggleLineMarker('fmt-numbered-list', ['- [label](url)']), ['1. [label](url)']);
+	});
+
+	// ------------------------------------------------- selection through a toggle
+
+	/**
+	 * The selection this module has to keep is the one the reader made, and the
+	 * gestures that made the old text-search restore give up are exactly the
+	 * ordinary ones: a selection that took the line ending with it, several
+	 * lines at once, a fragment sitting after the indentation the marker goes
+	 * behind. `remapLineMarkerSelection` shifts the two ends by the length the
+	 * head changed by instead of looking for the text again.
+	 */
+	function toggleWithSelection(id: LineMarkerToolId, before: string[], selection: {
+		startLineNumber: number;
+		startColumn: number;
+		endLineNumber: number;
+		endColumn: number;
+	}) {
+		const after = toggleLineMarker(id, before);
+		return { after, selection: remapLineMarkerSelection(selection, before, after, 1) };
+	}
+
+	test('a word selected inside a line stays selected after a bullet is added', () => {
+		const { after, selection } = toggleWithSelection('fmt-bullet-list', ['foo bar'], {
+			startLineNumber: 1,
+			startColumn: 5,
+			endLineNumber: 1,
+			endColumn: 8,
+		});
+
+		assert.deepEqual(after, ['- foo bar']);
+		assert.deepEqual(selection, {
+			startLineNumber: 1,
+			startColumn: 7,
+			endLineNumber: 1,
+			endColumn: 10,
+		});
+	});
+
+	test('a whole line selected with its line ending survives the marker', () => {
+		// Shift+Down and a drag past the end both take the newline, so the
+		// selected text is `foo\n` and is not in `- foo` any more. That is the
+		// gesture the old search failed on.
+		const { after, selection } = toggleWithSelection('fmt-bullet-list', ['foo'], {
+			startLineNumber: 1,
+			startColumn: 1,
+			endLineNumber: 2,
+			endColumn: 1,
+		});
+
+		assert.deepEqual(after, ['- foo']);
+		assert.deepEqual(selection, {
+			startLineNumber: 1,
+			startColumn: 1,
+			endLineNumber: 2,
+			endColumn: 1,
+		});
+	});
+
+	test('a multi-line selection keeps every selected line while the markers are written', () => {
+		const { after, selection } = toggleWithSelection('fmt-numbered-list', ['alpha', 'beta'], {
+			startLineNumber: 1,
+			startColumn: 1,
+			endLineNumber: 2,
+			endColumn: 5,
+		});
+
+		assert.deepEqual(after, ['1. alpha', '2. beta']);
+		assert.deepEqual(selection, {
+			startLineNumber: 1,
+			startColumn: 1,
+			endLineNumber: 2,
+			endColumn: 8,
+		});
+	});
+
+	test('a fragment crossing two lines keeps its own text on both', () => {
+		const { after, selection } = toggleWithSelection('fmt-bullet-list', ['alpha', 'beta'], {
+			startLineNumber: 1,
+			startColumn: 3,
+			endLineNumber: 2,
+			endColumn: 3,
+		});
+
+		assert.deepEqual(after, ['- alpha', '- beta']);
+		assert.deepEqual(selection, {
+			startLineNumber: 1,
+			startColumn: 5,
+			endLineNumber: 2,
+			endColumn: 5,
+		});
+	});
+
+	test('taking the marker off puts the selection back where it was', () => {
+		const before = ['- foo bar'];
+		const { after, selection } = toggleWithSelection('fmt-bullet-list', before, {
+			startLineNumber: 1,
+			startColumn: 7,
+			endLineNumber: 1,
+			endColumn: 10,
+		});
+
+		// A fragment ending at the last column is not a whole-line selection:
+		// it is `bar`, and it stays `bar` rather than growing back over `- `.
+		assert.deepEqual(after, ['foo bar']);
+		assert.deepEqual(selection, {
+			startLineNumber: 1,
+			startColumn: 5,
+			endLineNumber: 1,
+			endColumn: 8,
+		});
+	});
+
+	test('an indented item keeps its fragment selected even though the marker lands inside the selection', () => {
+		// The selection starts on the indentation, so `  alpha` is `  - alpha`
+		// after the toggle and the selected text is not in the replacement.
+		const { after, selection } = toggleWithSelection('fmt-bullet-list', ['  alpha'], {
+			startLineNumber: 1,
+			startColumn: 1,
+			endLineNumber: 1,
+			endColumn: 8,
+		});
+
+		assert.deepEqual(after, ['  - alpha']);
+		// Whole line: starts at column 1 and ends at the last column.
+		assert.deepEqual(selection, {
+			startLineNumber: 1,
+			startColumn: 1,
+			endLineNumber: 1,
+			endColumn: 10,
+		});
+	});
+
+	test('a caret at the start of a line moves behind the marker it just inserted', () => {
+		const { selection } = toggleWithSelection('fmt-bullet-list', ['foo'], {
+			startLineNumber: 1,
+			startColumn: 1,
+			endLineNumber: 1,
+			endColumn: 1,
+		});
+
+		assert.deepEqual(selection, {
+			startLineNumber: 1,
+			startColumn: 3,
+			endLineNumber: 1,
+			endColumn: 3,
+		});
+	});
+
+	test('a quote marker remaps a selection the same way a list marker does', () => {
+		const { after, selection } = toggleWithSelection('fmt-quote', ['alpha'], {
+			startLineNumber: 1,
+			startColumn: 3,
+			endLineNumber: 1,
+			endColumn: 6,
+		});
+
+		assert.deepEqual(after, ['> alpha']);
+		assert.deepEqual(selection, {
+			startLineNumber: 1,
+			startColumn: 5,
+			endLineNumber: 1,
+			endColumn: 8,
+		});
 	});
 
 	// --------------------------------------------------------- inline wrap markers

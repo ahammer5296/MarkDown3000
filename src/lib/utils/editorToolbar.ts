@@ -192,6 +192,81 @@ export function toggleLineMarker(id: LineMarkerToolId, lines: readonly string[])
 	});
 }
 
+/** A Monaco selection, as much of it as a line-marker edit has to remap. */
+export type LineSelection = {
+	readonly startLineNumber: number;
+	readonly startColumn: number;
+	readonly endLineNumber: number;
+	readonly endColumn: number;
+};
+
+/**
+ * Where the reader's selection goes when `toggleLineMarker` rewrote `before`
+ * into `after`.
+ *
+ * A line-marker toggle only ever touches the HEAD of a line — the marker is
+ * inserted or removed after the indentation and quote prefix it preserves — so
+ * every character the reader selected is still there, just shifted by the
+ * length the head changed by. Mapping each end by that delta keeps the fragment
+ * selected.
+ *
+ * The obvious implementation — find the selected string in the replacement —
+ * is what this replaces, and it loses the selection in every gesture where the
+ * selected text is not literally present any more: a selection that includes
+ * the line ending (`foo\n` is `- foo` after the toggle), a selection spanning
+ * several lines (a marker lands in the middle), and a selection that starts on
+ * the indentation the marker is written after. All three end with nothing
+ * found, and Monaco then leaves its own nonsensical mapped selection behind.
+ *
+ * A selection that covers whole lines keeps covering them (the marker is part
+ * of the lines the reader grabbed, and the end still lands on the new last
+ * column because the shift equals the length change). A collapsed caret is not
+ * a fragment: it travels with the text, landing after the marker on a bulleted
+ * line so the next keystroke types into the item rather than in front of its
+ * bullet.
+ */
+export function remapLineMarkerSelection(
+	selection: LineSelection,
+	before: readonly string[],
+	after: readonly string[],
+	firstLine: number,
+): LineSelection {
+	const inRange = (lineNumber: number) => {
+		const index = lineNumber - firstLine;
+		return index >= 0 && index < before.length && index < after.length ? index : null;
+	};
+	const collapsed =
+		selection.startLineNumber === selection.endLineNumber &&
+		selection.startColumn === selection.endColumn;
+	const startIndex = inRange(selection.startLineNumber);
+	const wholeLines =
+		!collapsed &&
+		selection.startColumn === 1 &&
+		startIndex !== null &&
+		(selection.endLineNumber > selection.startLineNumber ||
+			selection.endColumn === before[startIndex].length + 1);
+
+	const moved = (lineNumber: number, column: number): number => {
+		const index = inRange(lineNumber);
+		if (index === null) return column;
+		const shifted = column + after[index].length - before[index].length;
+		return Math.max(1, Math.min(after[index].length + 1, shifted));
+	};
+
+	const startColumn = wholeLines ? 1 : moved(selection.startLineNumber, selection.startColumn);
+	const endColumn = moved(selection.endLineNumber, selection.endColumn);
+
+	return {
+		startLineNumber: selection.startLineNumber,
+		startColumn,
+		endLineNumber: selection.endLineNumber,
+		endColumn:
+			selection.startLineNumber === selection.endLineNumber
+				? Math.max(startColumn, endColumn)
+				: endColumn,
+	};
+}
+
 type InlineWrap = {
 	/** The one spelling the button writes. */
 	readonly write: string;

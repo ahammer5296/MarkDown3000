@@ -8,6 +8,7 @@
 		INLINE_WRAP_LOOKAROUND,
 		inlineWrapEdit,
 		inlineWrapSelectionAfter,
+		remapLineMarkerSelection,
 		toggleLineMarker,
 		type InlineWrapToolId,
 		type LineMarkerToolId,
@@ -320,35 +321,38 @@
 			model.getLineMaxColumn(endLine),
 		);
 		const lines = model.getValueInRange(range).split(/\r?\n/);
-		const selected = model.getValueInRange(selection);
-		const replacement = transform(lines).join(model.getEOL());
+		const transformed = transform(lines);
+		const replacement = transformed.join(model.getEOL());
+		// The marker is inserted before the text, so the selection has to be
+		// remapped by hand: Monaco's own mapping swallows it, and the selected
+		// fragment is not literally present in the replacement once a marker has
+		// been written inside it. `endCursorState` applies the answer as part of
+		// the edit, so a keybinding's post-run cursor handling cannot undo it.
+		const after = remapLineMarkerSelection(
+			selection,
+			lines,
+			transformed,
+			selection.startLineNumber,
+		);
 		editor.pushUndoStop();
-		editor.executeEdits(source, [
-			{
-				range,
-				text: replacement,
-				forceMoveMarkers: true,
-			},
-		]);
-
-		// The marker is inserted before the text, so Monaco's mapped selection
-		// would swallow it. Keep the reader's own fragment selected instead:
-		// the text a list toggle rewrites is unchanged, so it can be found again
-		// in the transformed lines.
-		if (selected) {
-			const at = replacement.indexOf(selected);
-			if (at >= 0) {
-				const base = model.getOffsetAt(range.getStartPosition());
-				const start = model.getPositionAt(base + at);
-				const end = model.getPositionAt(base + at + selected.length);
-				editor.setSelection({
-					startLineNumber: start.lineNumber,
-					startColumn: start.column,
-					endLineNumber: end.lineNumber,
-					endColumn: end.column,
-				});
-			}
-		}
+		editor.executeEdits(
+			source,
+			[
+				{
+					range,
+					text: replacement,
+					forceMoveMarkers: true,
+				},
+			],
+			[
+				new monaco.Selection(
+					after.startLineNumber,
+					after.startColumn,
+					after.endLineNumber,
+					after.endColumn,
+				),
+			],
+		);
 	};
 
 	// Which marker each of these tools owns, and what it replaces, lives in
