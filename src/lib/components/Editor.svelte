@@ -193,6 +193,8 @@
 				handleShiftTabKey,
 				handleModEnterKey,
 				handleModShiftEnterKey,
+				goToDocumentStart,
+				goToDocumentEnd,
 			},
 			applySettingsOptions,
 			setEditor: (created) => (editor = created),
@@ -370,6 +372,10 @@
 	const handleShiftTabKey = () => keyHandlers().handleShiftTabKey();
 	const handleModEnterKey = () => keyHandlers().handleModEnterKey();
 	const handleModShiftEnterKey = () => keyHandlers().handleModShiftEnterKey();
+	// The commands Ctrl+Home and Ctrl+End already run; bound to Ctrl+Up/Down too,
+	// see `editorKeyCommands`.
+	const goToDocumentStart = () => editor.trigger("keyboard", "cursorTop", null);
+	const goToDocumentEnd = () => editor.trigger("keyboard", "cursorBottom", null);
 
 	// utils/editorEdits.ts.
 	const wrapAsCodeBlock = () => editorEdits.wrapAsCodeBlock(editor);

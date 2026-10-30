@@ -9,10 +9,11 @@ import type { editor as MonacoEditor } from 'monaco-editor';
  * `keyword`, links and horizontal rules got no colour at all, and bold and
  * italic got a font style and nothing else.
  *
- * The colours are the app's own, the same six the preview and the rest of the
- * chrome resolve through `--color-*` in `styles.css`. Spelled as literals
- * because `defineTheme` takes hex strings and never sees a stylesheet;
- * `editor.test.ts` holds the two copies equal.
+ * The colours are the app's own, the same ones the preview and the rest of the
+ * chrome resolve through `--color-*` in `styles.css`, except the dark editor's
+ * MarkDown3000-sampled pair. Spelled as literals because `defineTheme` takes hex
+ * strings and never sees a stylesheet; `editor.test.ts` holds the two copies
+ * equal.
  */
 const PALETTE = {
 	light: {
@@ -21,7 +22,11 @@ const PALETTE = {
 		accent: '0969da',
 		code: '1a7f37',
 		emphasis: '9a6700',
-		link: '8250df',
+		// MacDown 3000's Markdown colours, measured from its own window: a link
+		// is green and an image is violet, so `![alt](src)` does not read as a
+		// link that happens to start with `!`.
+		link: '1f883d',
+		image: '8250df',
 	},
 	dark: {
 		text: 'cccccc',
@@ -29,7 +34,8 @@ const PALETTE = {
 		accent: '70c8c9',
 		code: 'd7ba7d',
 		emphasis: 'e0a96d',
-		link: '7fa6d9',
+		link: 'a6cfa6',
+		image: 'c9a0cc',
 	},
 } as const;
 
@@ -130,7 +136,7 @@ const SEMANTIC_TOKEN_ROLES: ReadonlyArray<readonly [token: string, role: Role, s
 	['highlight.marker', 'emphasis'],
 	['insert.marker', 'emphasis'],
 	['link.marker', 'link'],
-	['image.marker', 'link'],
+	['image.marker', 'image'],
 	// `$`, `$$` and every control sequence between them. `\frac` is the markup
 	// inside a formula the way `##` is the markup on a heading, so `math_spans`
 	// gives it the same modifier and it lands here.
@@ -151,7 +157,7 @@ const SEMANTIC_TOKEN_ROLES: ReadonlyArray<readonly [token: string, role: Role, s
 	// Inside both at once (`***x***`), which one kind has to say (#830).
 	['strongemph', 'emphasis', 'bold italic'],
 	['link', 'link'],
-	['image', 'link'],
+	['image', 'image'],
 	// A formula body is set in italics, which is the one thing about it a colour
 	// cannot say: TeX typesets variables italic, so the source and the rendered
 	// output agree at a glance. Obsidian does the same, and adds a monospace

@@ -360,6 +360,24 @@ export const SHORTCUTS: readonly ShortcutEntry[] = [
 		group: 'keys',
 		editorCommand: 'handleModShiftEnterKey',
 	},
+	// MacDown 3000's Ctrl/Cmd+Up and +Down, beside the Ctrl+Home / Ctrl+End the
+	// editor has always answered. Both rows run the same commands Monaco's own
+	// `cursorTop`/`cursorBottom` run, so the panel can name the document
+	// movement rather than the key.
+	{
+		id: 'key-document-start',
+		labelKey: 'keys.documentStart',
+		chords: ['Mod+UpArrow'],
+		group: 'keys',
+		editorCommand: 'goToDocumentStart',
+	},
+	{
+		id: 'key-document-end',
+		labelKey: 'keys.documentEnd',
+		chords: ['Mod+DownArrow'],
+		group: 'keys',
+		editorCommand: 'goToDocumentEnd',
+	},
 
 	// ---------------------------------------------------------------- view
 	{

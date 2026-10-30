@@ -574,7 +574,9 @@ export type EditorKeyHandler =
 	| 'handleTabKey'
 	| 'handleShiftTabKey'
 	| 'handleModEnterKey'
-	| 'handleModShiftEnterKey';
+	| 'handleModShiftEnterKey'
+	| 'goToDocumentStart'
+	| 'goToDocumentEnd';
 
 /** One `editor.addCommand(binding, handler, when)` call. */
 export type EditorKeyCommand = { binding: number; handler: EditorKeyHandler; when: string };
@@ -661,6 +663,23 @@ export function editorKeyCommands(monaco: MonacoKeys): EditorKeyCommand[] {
 			binding: monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter,
 			handler: 'handleModShiftEnterKey',
 			when: EDITING_KEY_CONTEXT,
+		},
+		// MacDown 3000 moves to the beginning/end of the document on Ctrl/Cmd+Up
+		// and Ctrl/Cmd+Down. On macOS Monaco already binds those two keys to
+		// `cursorTop`/`cursorBottom`; on Windows and Linux it binds them to
+		// `scrollLineUp`/`scrollLineDown`, a one-line scroll with no cursor move.
+		// The handler triggers the same commands Ctrl+Home / Ctrl+End run, so both
+		// spellings keep working and a long document can still be walked a line at
+		// a time with the wheel or the palette.
+		{
+			binding: monaco.KeyMod.CtrlCmd | monaco.KeyCode.UpArrow,
+			handler: 'goToDocumentStart',
+			when: 'editorTextFocus',
+		},
+		{
+			binding: monaco.KeyMod.CtrlCmd | monaco.KeyCode.DownArrow,
+			handler: 'goToDocumentEnd',
+			when: 'editorTextFocus',
 		},
 	];
 }

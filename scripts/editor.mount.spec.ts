@@ -173,6 +173,8 @@ function mount({
 			handleShiftTabKey() {},
 			handleModEnterKey() {},
 			handleModShiftEnterKey() {},
+			goToDocumentStart() {},
+			goToDocumentEnd() {},
 		},
 		// Editor.svelte's `applySettingsOptions`, over the state the setters write.
 		applySettingsOptions: () => editor.updateOptions(updatedEditorOptions(settings, zoomLevel, monospace, false)),

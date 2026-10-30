@@ -3252,10 +3252,11 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 	}
 
 	.markdown-body {
-		/* MacDown 3000's preview leaves roughly 40px of paper on each side of
-		   the text, and lets the column grow with the pane; the measure cap
-		   below only comes into play on a very wide window. */
-		--gutter: clamp(24px, 4vw, 40px);
+		/* MacDown 3000's preview leaves about 20px of paper on each side of the
+		   text at its default window size, and lets the column grow with the
+		   pane; the measure cap below only comes into play on a very wide
+		   window. */
+		--gutter: clamp(16px, 2.5vw, 28px);
 		--measure: min(100cqi, var(--preview-max-width, 880px));
 		--breakout-inset: var(--gutter);
 		box-sizing: border-box;

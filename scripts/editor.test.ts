@@ -399,17 +399,18 @@ describe('editor options', () => {
 		}
 	});
 
-	test('the gutter left of the text grows with zoom only as far as the folding chevron needs', () => {
+	test('the text starts at MacDown 3000’s inset when line numbers are off', () => {
 		const at = (lineNumbers: string, zoom: number) =>
 			editorOptionsFromSettings({ ...SETTINGS, lineNumbers }, zoom).lineDecorationsWidth as number;
 
-		// #812 kept a blank line-number column for the TOC button, and Monaco
-		// sizes that column in digits, so zooming in pushed the text right for
-		// nothing drawn. "Off" is now a real 'off', and the clearance the button
-		// needs is a fixed width that zoom does not touch while the chevron fits.
+		// #812 kept a blank line-number column for a TOC button that lives in the
+		// preview pane, not in this gutter: 42px of nothing before every line.
+		// `'off'` now means the text starts where MacDown 3000's does, and zoom
+		// does not move it — the inset is paper, not glyphs.
 		assert.equal(editorOptionsFromSettings({ ...SETTINGS, lineNumbers: 'off' }, 100).lineNumbers, 'off');
-		assert.equal(at('off', 50), at('off', 100));
-		assert.equal(at('off', 100), at('on', 100) + 42);
+		for (const zoom of [50, 100, 150, 300]) {
+			assert.equal(at('off', zoom), 20, `20px from the pane edge at ${zoom}%`);
+		}
 
 		// The default is Monaco's own 10px, so nothing moves at 14px.
 		assert.equal(at('on', 100), 10);
@@ -420,7 +421,6 @@ describe('editor options', () => {
 		for (const zoom of [100, 150, 200, 300]) {
 			const fontSize = SETTINGS.editorFontSize * (zoom / 100);
 			assert.ok(at('on', zoom) + 16 >= fontSize * 1.4 + 2, `chevron fits at ${zoom}%`);
-			assert.equal(at('off', zoom), at('on', zoom) + 42);
 		}
 	});
 
@@ -707,6 +707,17 @@ describe('editor theme', () => {
 			assert.notEqual(marker?.foreground, body?.foreground, 'delimiters must not vanish into the body');
 			assert.equal(body?.foreground, byToken.get('code')?.foreground, 'a formula is code-coloured');
 			assert.equal(body?.fontStyle, 'italic');
+		}
+	});
+
+	test('an image is not painted as a link', () => {
+		// MacDown 3000 gives the two constructs different colours, and the
+		// grammar cannot: its link rule captures the optional `!` and emits
+		// `string.link` either way. The distinction is the semantic layer's.
+		for (const appearance of ['light', 'dark'] as const) {
+			const byToken = new Map(semanticTokenRules(appearance).map((rule) => [rule.token, rule.foreground]));
+			assert.equal(byToken.get('image.marker'), byToken.get('image'), `the image markers and its destination agree (${appearance})`);
+			assert.notEqual(byToken.get('image'), byToken.get('link'), `an image is its own construct (${appearance})`);
 		}
 	});
 
@@ -1683,7 +1694,13 @@ describe('editor colours against the stylesheet', () => {
 				assert.equal(byToken.get('variable.md'), color('success-fg'));
 				assert.equal(byToken.get('strong.md'), color('attention-fg'));
 				assert.equal(byToken.get('emphasis.md'), color('attention-fg'));
-				assert.equal(byToken.get('string.link.md'), color('done-fg'));
+				assert.equal(byToken.get('string.link.md'), color('success-emphasis'));
+				// An image keeps a colour of its own; the grammar cannot tell the
+				// two apart, so this one arrives through the semantic layer.
+				assert.equal(
+					new Map(semanticTokenRules('light').map((rule) => [rule.token, rule.foreground])).get('image'),
+					color('done-fg'),
+				);
 				assert.equal(byToken.get('escape.md'), color('fg-muted'));
 				assert.equal(byToken.get('variable.source.md'), color('fg-default'));
 				assert.equal(byToken.get('keyword.table.header.md'), color('fg-default'));
@@ -1697,7 +1714,16 @@ describe('editor colours against the stylesheet', () => {
 			assert.equal(byToken.get('variable.md'), 'd7ba7d');
 			assert.equal(byToken.get('strong.md'), 'e0a96d', 'orange emphasis');
 			assert.equal(byToken.get('emphasis.md'), 'e0a96d');
-			assert.equal(byToken.get('string.link.md'), '7fa6d9');
+			// A link is green and an image violet, both sampled from MacDown 3000's
+			// own window. The grammar's `string.link` covers both constructs (it
+			// captures the optional `!` without changing the token), so the green is
+			// what the editor paints until the semantic layer says which is which.
+			assert.equal(byToken.get('string.link.md'), 'a6cfa6');
+			const semanticDark = new Map(
+				semanticTokenRules('dark').map((rule) => [rule.token, rule.foreground]),
+			);
+			assert.equal(semanticDark.get('image'), 'c9a0cc', 'images are violet');
+			assert.equal(semanticDark.get('link'), 'a6cfa6', 'links are green');
 			assert.equal(byToken.get('escape.md'), '8a8a8a');
 			assert.equal(byToken.get('variable.source.md'), 'cccccc');
 			assert.equal(byToken.get('keyword.table.header.md'), 'cccccc');

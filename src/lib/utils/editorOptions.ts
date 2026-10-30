@@ -7,23 +7,22 @@ import { fontFamilyValue } from "./fontFamily.js";
  *
  * Zoom is the font size here, and two things in the gutter did not agree with
  * it. Monaco sizes the line-number column in digits, so the blank column #812
- * kept for the floating TOC button pushed the text right by five digit widths
- * on every zoom step, for nothing drawn. And Monaco draws the folding chevron
- * at 140% of the font size in a strip that stays 26px wide, so past about
- * 17px the chevron spilled onto the text.
+ * kept for a TOC button pushed the text right by five digit widths on every
+ * zoom step, for nothing drawn — and that button lives in the preview pane, not
+ * in this gutter. And Monaco draws the folding chevron at 140% of the font size
+ * in a strip that stays 26px wide, so past about 17px the chevron spilled onto
+ * the text.
  *
- * So "off" collapses the column with a real `'off'` and puts a fixed
- * `TOC_BUTTON_CLEARANCE` back in this strip: the button is 28px wide at 8px
- * from the pane, and 42px is what five digits came to at the default 14px, so
- * the default layout is unchanged. The strip also grows with the chevron, and
- * only with it. `styles.css` keeps the chevron at the strip's right end,
- * against the text rather than under the button.
+ * So "off" collapses the column with a real `'off'` and starts the text at
+ * `EDITOR_TEXT_INSET`, which is where MacDown 3000's text column begins
+ * (measured at ~20px from the pane's edge). The strip grows with the chevron
+ * only while line numbers are on, and only with it.
  *
  * Monaco adds 16px to this option itself while folding controls show, which
  * is why that is taken off the chevron's width. The chevron is its
  * `font-size: 140%` plus a 2px `margin-left`, both from Monaco's folding.css.
  */
-const TOC_BUTTON_CLEARANCE = 42;
+const EDITOR_TEXT_INSET = 20;
 const MONACO_FOLDING_WIDTH = 16;
 const MONACO_DEFAULT_DECORATIONS_WIDTH = 10;
 const TYPEWRITER_SURROUNDING_LINES = 10_000;
@@ -31,7 +30,7 @@ const TYPEWRITER_SURROUNDING_LINES = 10_000;
 function lineDecorationsWidth(fontSize: number, lineNumbersOff: boolean): number {
 	const chevron = Math.ceil(fontSize * 1.4) + 2;
 	const strip = Math.max(MONACO_DEFAULT_DECORATIONS_WIDTH, chevron - MONACO_FOLDING_WIDTH);
-	return lineNumbersOff ? strip + TOC_BUTTON_CLEARANCE : strip;
+	return lineNumbersOff ? EDITOR_TEXT_INSET : strip;
 }
 
 /**

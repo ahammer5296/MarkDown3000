@@ -214,7 +214,9 @@ const en = {
         tab: 'Table: next cell · List: indent',
         shiftTab: 'Table: previous cell · Else: outdent',
         modEnter: 'Table: row below · Else: line below',
-        modShiftEnter: 'Table: row above · Else: line above'
+        modShiftEnter: 'Table: row above · Else: line above',
+        documentStart: 'Document: go to start',
+        documentEnd: 'Document: go to end'
     },
     menu: {
         toggleFullScreen: 'Toggle Full Screen',

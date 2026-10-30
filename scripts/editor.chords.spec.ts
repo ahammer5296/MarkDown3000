@@ -340,6 +340,36 @@ describe('Monaco chord ownership', () => {
 			monaco: 'editor.action.insertLineBefore',
 			why: 'The mirror of Mod+Enter above, and the same argument: a row above rather than a line above, and a straight re-trigger of `insertLineBefore` outside a table. `insertLineBefore` is the only Monaco claimant on this chord.',
 		},
+		// MacDown 3000's Ctrl/Cmd+Up and Ctrl/Cmd+Down to the document's start and
+		// end. The chord means that on macOS already; on Windows and Linux the
+		// sibling key Ctrl+Home / Ctrl+End does, and Ctrl+Up/Down is Monaco's
+		// `scrollLineUp`/`scrollLineDown` — a one-line scroll with no caret move.
+		// That command is the cheapest thing here to give up: the wheel scrolls by
+		// lines all day, and the palette still offers it.
+		{
+			action: 'addCommand(goToDocumentStart)',
+			chords: { Windows: 'Ctrl+UpArrow', Linux: 'Ctrl+UpArrow' },
+			monaco: 'scrollLineUp',
+			why: 'The reader asked for Ctrl+Up/Down beside Ctrl+Home/End. Monaco uses Ctrl+Up on Windows and Linux only to scroll one wrapped line without moving the caret, and the wheel does the same thing.',
+		},
+		{
+			action: 'addCommand(goToDocumentEnd)',
+			chords: { Windows: 'Ctrl+DownArrow', Linux: 'Ctrl+DownArrow' },
+			monaco: 'scrollLineDown',
+			why: 'The mirror of the row above: one-line scroll becomes end of document, and the wheel still scrolls by lines.',
+		},
+		{
+			action: 'addCommand(goToDocumentStart)',
+			chords: { macOS: 'Meta+UpArrow' },
+			monaco: 'cursorTop',
+			why: 'On macOS Cmd+Up already runs `cursorTop`, and the handler triggers that same command, so the registration changes nothing except making the two spellings one code path. Nothing is lost.',
+		},
+		{
+			action: 'addCommand(goToDocumentEnd)',
+			chords: { macOS: 'Meta+DownArrow' },
+			monaco: 'cursorBottom',
+			why: 'The mirror of the macOS row above: Cmd+Down already runs `cursorBottom`, which the handler re-triggers unchanged.',
+		},
 	];
 
 	// --------------------------------------------------------- the protected set
