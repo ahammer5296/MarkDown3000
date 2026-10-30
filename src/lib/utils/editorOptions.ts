@@ -123,6 +123,14 @@ export function createdEditorOptions(
 		// MacDown 3000's editor has no gutter furniture; the folding ranges stay
 		// available to the keyboard, only the chevron is not drawn.
 		showFoldingControls: 'never',
+		// MacDown does not paint brackets. Monaco colours each pair through
+		// `bracketPairColorization` (the yellow/orange brackets) and box-matches
+		// the pair under the caret; in prose that reads as syntax noise, and the
+		// matcher also fires on the brackets of prose and links where it guessed
+		// at a pair rather than found one. Brackets stay the text colour.
+		bracketPairColorization: { enabled: false },
+		matchBrackets: 'never',
+		guides: { bracketPairs: false, highlightActiveBracketPair: false },
 		// Off by default, and `'configuredByTheme'` cannot turn it on here:
 		// `StandaloneTheme.semanticHighlighting` is hard-coded false, so the
 		// switch has to be explicit or the semantic tokens provider is never asked.

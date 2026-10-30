@@ -370,6 +370,46 @@ describe('Monaco chord ownership', () => {
 			monaco: 'cursorBottom',
 			why: 'The mirror of the macOS row above: Cmd+Down already runs `cursorBottom`, which the handler re-triggers unchanged.',
 		},
+		// The Shift half, selecting to the document's start/end. Windows binds
+		// Ctrl+Shift+Up as a secondary chord of one-line selection; macOS already
+		// binds it to the whole-document selection the app now names; Linux leaves
+		// the chord free.
+		{
+			action: 'addCommand(goToDocumentStartSelect)',
+			chords: { Windows: 'Ctrl+Shift+UpArrow' },
+			monaco: 'cursorUpSelect',
+			why: 'Ctrl+Shift+Up extends the selection by one line on Windows. The reader asked for MacDown 3000’s select-to-start, and Shift+Up itself still extends by a line, so only the modifier chord changes meaning.',
+		},
+		{
+			action: 'addCommand(goToDocumentEndSelect)',
+			chords: { Windows: 'Ctrl+Shift+DownArrow' },
+			monaco: 'cursorDownSelect',
+			why: 'The mirror of the row above: one-line selection becomes select-to-end, and Shift+Down still does the line.',
+		},
+		{
+			action: 'addCommand(goToDocumentStartSelect)',
+			chords: { Linux: 'Ctrl+Shift+UpArrow' },
+			monaco: 'editor.action.insertCursorAbove',
+			why: 'Linux spends Ctrl+Shift+Up on Insert Cursor Above. That command is still in the command palette and the app is a prose editor, where one more caret on a sentence is not the gesture a reader reaches for.',
+		},
+		{
+			action: 'addCommand(goToDocumentEndSelect)',
+			chords: { Linux: 'Ctrl+Shift+DownArrow' },
+			monaco: 'editor.action.insertCursorBelow',
+			why: 'The mirror of the Linux row above: Insert Cursor Below stays in the palette, while Ctrl+Shift+Down selects the text between the caret and the end of the document.',
+		},
+		{
+			action: 'addCommand(goToDocumentStartSelect)',
+			chords: { macOS: 'Shift+Meta+UpArrow' },
+			monaco: 'cursorTopSelect',
+			why: 'On macOS this is already the whole-document selection, and the handler re-triggers that same command, so the registration changes nothing.',
+		},
+		{
+			action: 'addCommand(goToDocumentEndSelect)',
+			chords: { macOS: 'Shift+Meta+DownArrow' },
+			monaco: 'cursorBottomSelect',
+			why: 'The mirror of the macOS row above: Cmd+Shift+Down already selects to the end, re-triggered unchanged.',
+		},
 	];
 
 	// --------------------------------------------------------- the protected set

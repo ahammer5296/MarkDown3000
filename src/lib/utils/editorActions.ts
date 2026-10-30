@@ -576,7 +576,9 @@ export type EditorKeyHandler =
 	| 'handleModEnterKey'
 	| 'handleModShiftEnterKey'
 	| 'goToDocumentStart'
-	| 'goToDocumentEnd';
+	| 'goToDocumentEnd'
+	| 'goToDocumentStartSelect'
+	| 'goToDocumentEndSelect';
 
 /** One `editor.addCommand(binding, handler, when)` call. */
 export type EditorKeyCommand = { binding: number; handler: EditorKeyHandler; when: string };
@@ -679,6 +681,21 @@ export function editorKeyCommands(monaco: MonacoKeys): EditorKeyCommand[] {
 		{
 			binding: monaco.KeyMod.CtrlCmd | monaco.KeyCode.DownArrow,
 			handler: 'goToDocumentEnd',
+			when: 'editorTextFocus',
+		},
+		// The same movement with the selection kept, for Shift: MacDown's
+		// Cmd+Shift+Up/Down selects to the top/bottom. On macOS Monaco already
+		// binds those to `cursorTopSelect`/`cursorBottomSelect`; on Windows it
+		// binds Ctrl+Shift+Up as a secondary chord of `cursorUpSelect`, which
+		// selects one line; on Linux the chord is free.
+		{
+			binding: monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.UpArrow,
+			handler: 'goToDocumentStartSelect',
+			when: 'editorTextFocus',
+		},
+		{
+			binding: monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.DownArrow,
+			handler: 'goToDocumentEndSelect',
 			when: 'editorTextFocus',
 		},
 	];

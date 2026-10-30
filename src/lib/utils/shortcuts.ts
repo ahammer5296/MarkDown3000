@@ -378,6 +378,20 @@ export const SHORTCUTS: readonly ShortcutEntry[] = [
 		group: 'keys',
 		editorCommand: 'goToDocumentEnd',
 	},
+	{
+		id: 'key-document-start-select',
+		labelKey: 'keys.documentStartSelect',
+		chords: ['Mod+Shift+UpArrow'],
+		group: 'keys',
+		editorCommand: 'goToDocumentStartSelect',
+	},
+	{
+		id: 'key-document-end-select',
+		labelKey: 'keys.documentEndSelect',
+		chords: ['Mod+Shift+DownArrow'],
+		group: 'keys',
+		editorCommand: 'goToDocumentEndSelect',
+	},
 
 	// ---------------------------------------------------------------- view
 	{

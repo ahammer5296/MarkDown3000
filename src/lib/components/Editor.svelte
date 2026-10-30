@@ -195,6 +195,8 @@
 				handleModShiftEnterKey,
 				goToDocumentStart,
 				goToDocumentEnd,
+				goToDocumentStartSelect,
+				goToDocumentEndSelect,
 			},
 			applySettingsOptions,
 			setEditor: (created) => (editor = created),
@@ -376,6 +378,8 @@
 	// see `editorKeyCommands`.
 	const goToDocumentStart = () => editor.trigger("keyboard", "cursorTop", null);
 	const goToDocumentEnd = () => editor.trigger("keyboard", "cursorBottom", null);
+	const goToDocumentStartSelect = () => editor.trigger("keyboard", "cursorTopSelect", null);
+	const goToDocumentEndSelect = () => editor.trigger("keyboard", "cursorBottomSelect", null);
 
 	// utils/editorEdits.ts.
 	const wrapAsCodeBlock = () => editorEdits.wrapAsCodeBlock(editor);

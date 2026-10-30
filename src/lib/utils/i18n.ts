@@ -216,7 +216,9 @@ const en = {
         modEnter: 'Table: row below · Else: line below',
         modShiftEnter: 'Table: row above · Else: line above',
         documentStart: 'Document: go to start',
-        documentEnd: 'Document: go to end'
+        documentEnd: 'Document: go to end',
+        documentStartSelect: 'Document: select to start',
+        documentEndSelect: 'Document: select to end'
     },
     menu: {
         toggleFullScreen: 'Toggle Full Screen',

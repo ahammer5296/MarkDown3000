@@ -342,7 +342,7 @@ describe('shortcut registry', () => {
 		assert.ok(shown, 'the panel renders the keys group');
 		assert.deepEqual(
 			shown.entries.flatMap((entry) => entry.chords),
-			['Enter', 'Tab', 'Shift+Tab', 'Cmd+Enter', 'Cmd+Shift+Enter', 'Cmd+UpArrow', 'Cmd+DownArrow'],
+			['Enter', 'Tab', 'Shift+Tab', 'Cmd+Enter', 'Cmd+Shift+Enter', 'Cmd+UpArrow', 'Cmd+DownArrow', 'Cmd+Shift+UpArrow', 'Cmd+Shift+DownArrow'],
 		);
 		for (const chord of shown.entries.flatMap((entry) => entry.chords)) {
 			assert.ok(!chord.includes(' '), `${chord} is a chord sequence, not a key`);
@@ -388,6 +388,8 @@ describe('shortcut registry', () => {
 		'menu.image': 25,
 		'keys.documentStart': 25,
 		'keys.documentEnd': 25,
+		'keys.documentStartSelect': 25,
+		'keys.documentEndSelect': 25,
 	};
 
 	test('every panel label is translated everywhere, or is a named pre-existing gap', () => {

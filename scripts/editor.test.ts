@@ -485,6 +485,18 @@ describe('editor options', () => {
 		assert.equal(updatedEditorOptions(SETTINGS, 200, true, false).lineHeight, editorOptionsFromSettings(SETTINGS, 200).lineHeight);
 	});
 
+	test('brackets are plain text, the way MacDown 3000 paints them', () => {
+		// Monaco colours each bracket pair and boxes the pair under the caret by
+		// default. In prose that is noise, and on the brackets of ordinary
+		// sentences and link labels the matcher is guessing at a pair rather than
+		// finding one — the yellow highlight the reader reported.
+		const options = created();
+		assert.deepEqual(options.bracketPairColorization, { enabled: false });
+		assert.equal(options.matchBrackets, 'never');
+		assert.equal(options.guides?.bracketPairs, false);
+		assert.equal(options.guides?.highlightActiveBracketPair, false);
+	});
+
 	test('editor options are applied by a single updateOptions effect', () => {
 		// Two competing effects wrote the same Monaco options with different
 		// values — notably fontSize with and without the zoom factor. What the one
