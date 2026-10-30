@@ -116,6 +116,9 @@ export function createdEditorOptions(
 	return {
 		dragAndDrop: true,
 		automaticLayout: true,
+		// MacDown 3000's editor has no gutter furniture; the folding ranges stay
+		// available to the keyboard, only the chevron is not drawn.
+		showFoldingControls: 'never',
 		// Off by default, and `'configuredByTheme'` cannot turn it on here:
 		// `StandaloneTheme.semanticHighlighting` is hard-coded false, so the
 		// switch has to be explicit or the semantic tokens provider is never asked.

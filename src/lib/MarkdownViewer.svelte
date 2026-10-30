@@ -2773,6 +2773,30 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 		</div>
 	{/if}
 	{#if tabManager.activeTab && !showsHomeScreen(() => tabManager.activeTab, showHome)}
+			{#if hasEditorPane && settings.showEditorToolbar}
+				<div class="window-toolbar" bind:clientHeight={editorToolbarHeight}>
+					<EditorToolbar
+						modifier={modifierFor(settings.osType)}
+						toolbarOrder={settings.editorToolbarOrder}
+						toolbarHidden={settings.editorToolbarHidden}
+						onaction={(actionId, payload) => editorPane?.runEditorAction(actionId, payload)}
+						ontoggleHide={() => { settings.showEditorToolbar = !settings.showEditorToolbar; }}
+						onshowTooltip={(e, text, shortcut, align) => {
+							const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+							tooltip = {
+								show: true,
+								text,
+								shortcut: shortcut || '',
+								html: '',
+								isFootnote: false,
+								x: align === 'right' ? rect.right + 8 : (align === 'left' ? rect.left - 8 : rect.left + rect.width / 2),
+								y: align === 'below' ? rect.bottom + 8 : rect.top - 8,
+								align: (align as any) || 'below'
+							};
+						}}
+						onhideTooltip={() => (tooltip.show = false)} />
+				</div>
+			{/if}
 			<div
 				class="markdown-container"
 				style="zoom: {hasPreviewPane ? settings.zoomLevel / 100 : 1}; --code-font: {previewAppearance.codeFontFamily}; --code-font-size: {previewAppearance.codeFontSize}px; --highlight-color: {previewAppearance.highlightColor};"
@@ -2791,30 +2815,6 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 					<!-- Editor Pane -->
 					<div bind:this={editorPaneEl} class="pane editor-pane" style:flex={isSplit ? tabManager.activeTab.splitRatio : null}>
 						{#if hasEditorPane}
-							{#if settings.showEditorToolbar}
-								<div bind:clientHeight={editorToolbarHeight} transition:slide={{ duration: 150 }}>
-									<EditorToolbar
-										modifier={modifierFor(settings.osType)}
-										toolbarOrder={settings.editorToolbarOrder}
-										toolbarHidden={settings.editorToolbarHidden}
-										onaction={(actionId, payload) => editorPane?.runEditorAction(actionId, payload)}
-										ontoggleHide={() => { settings.showEditorToolbar = !settings.showEditorToolbar; }}
-										onshowTooltip={(e, text, shortcut, align) => {
-											const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-											tooltip = {
-												show: true,
-												text,
-												shortcut: shortcut || '',
-												html: '',
-												isFootnote: false,
-												x: align === 'right' ? rect.right + 8 : (align === 'left' ? rect.left - 8 : rect.left + rect.width / 2),
-												y: align === 'below' ? rect.bottom + 8 : rect.top - 8,
-												align: (align as any) || 'below'
-											};
-										}}
-										onhideTooltip={() => (tooltip.show = false)} />
-								</div>
-							{/if}
 							<Editor
 								bind:this={editorPane}
 								value={tabManager.activeTab.rawContent}
@@ -3660,6 +3660,21 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 		right: 0;
 	}
 
+	/* The formatting toolbar spans the whole window, above both panes, the way
+	   MacDown 3000's does — not the editor pane's own header. It sits under the
+	   36px tab strip and the panes are pushed down by its measured height. */
+	.window-toolbar {
+		position: absolute;
+		top: 36px;
+		left: 0;
+		right: 0;
+		z-index: 30;
+		display: flex;
+		align-items: center;
+		background: var(--color-canvas-default);
+		border-bottom: 1px solid var(--color-border-default);
+	}
+
 	.layout-container {
 		display: flex;
 		width: 100%;
@@ -3667,7 +3682,7 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 		position: absolute;
 		top: 0;
 		left: 0;
-		padding-top: 36px;
+		padding-top: calc(36px + var(--pane-top-chrome, 0px));
 		box-sizing: border-box;
 		overflow: hidden;
 	}
@@ -3881,7 +3896,7 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 		 * term is measured because the toolbar's height is the toolbar's to
 		 * decide, and a copy of it here would silently go stale.
 		 */
-		top: calc(48px + var(--pane-top-chrome, 0px));
+		top: 12px;
 		left: 8px;
 		width: 28px;
 		height: 28px;
