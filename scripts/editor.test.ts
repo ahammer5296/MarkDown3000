@@ -470,6 +470,21 @@ describe('editor options', () => {
 		}
 	});
 
+	test('the editor line height keeps MacDown 3000’s 1.5 ratio at every zoom', () => {
+		// Monaco's own default is 1.35 of the font size, which reads tight beside
+		// the preview's 1.6. The ratio is applied to the zoomed size, so zooming
+		// keeps the spacing rather than adding a fixed number of pixels.
+		assert.equal(
+			editorOptionsFromSettings(SETTINGS, 100).lineHeight,
+			Math.round(SETTINGS.editorFontSize * 1.5),
+		);
+		assert.equal(
+			editorOptionsFromSettings(SETTINGS, 200).lineHeight,
+			Math.round(SETTINGS.editorFontSize * 2 * 1.5),
+		);
+		assert.equal(updatedEditorOptions(SETTINGS, 200, true, false).lineHeight, editorOptionsFromSettings(SETTINGS, 200).lineHeight);
+	});
+
 	test('editor options are applied by a single updateOptions effect', () => {
 		// Two competing effects wrote the same Monaco options with different
 		// values — notably fontSize with and without the zoom factor. What the one

@@ -84,6 +84,11 @@ export function editorOptionsFromSettings(
 		// does not control the thing its label names.
 		selectionHighlight: settings.occurrencesHighlight,
 		fontSize,
+		// MacDown 3000's editor sets its lines about half again as far apart as
+		// the glyphs are tall; Monaco's own default is 1.35, which reads tight
+		// beside a 1.6 preview. Derived from the zoomed size so a zoom keeps the
+		// ratio instead of widening the gaps by fractions of a pixel per step.
+		lineHeight: Math.round(fontSize * 1.5),
 		fontFamily: fontFamilyValue(settings.editorFont, "monospace"),
 		renderWhitespace: settings.showWhitespace ? "all" : "none",
 		// Monaco animates the scroll when it is sent to a position — a find
