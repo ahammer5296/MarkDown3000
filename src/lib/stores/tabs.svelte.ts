@@ -356,7 +356,9 @@ function makeTab(fields: TabFields): Tab {
 		scrollFuture: [],
 		isSplit: false,
 		splitRatio: 0.5,
-		isScrollSynced: false,
+		// One app-wide link preference, so every tab (and every split) starts
+		// with the same answer instead of its own remembered copy.
+		isScrollSynced: settings.splitScrollSync,
 		foldOverrides: new Set<string>(),
 		isTruncated: false,
 		unread: false,
@@ -523,7 +525,11 @@ class TabManager {
 						// not persisted — see serializeState.
 						isSplit: saved.isSplit === true,
 						splitRatio: typeof saved.splitRatio === 'number' ? saved.splitRatio : 0.5,
-						isScrollSynced: saved.isScrollSynced === true,
+						// The link is one preference for the whole app, so a
+						// snapshot's per-tab copy is ignored and every restored
+						// tab starts with the answer set in Settings or by the
+						// last toggle.
+						isScrollSynced: this.splitScrollSyncPreference,
 						hasReplacementChars: false,
 						encoding: 'UTF-8',
 					}),
@@ -1046,10 +1052,12 @@ class TabManager {
 
 	toggleScrollSync(id: string) {
 		const tab = this.tab(id);
-		if (tab) {
-			tab.isScrollSynced = !tab.isScrollSynced;
-			this.splitScrollSyncPreference = tab.isScrollSynced;
-		}
+		if (!tab) return;
+		// One state for every tab: the link is an app-wide preference, not a
+		// per-tab memory, so flipping it in one tab flips it everywhere.
+		const next = !tab.isScrollSynced;
+		this.splitScrollSyncPreference = next;
+		for (const candidate of this.tabs) candidate.isScrollSynced = next;
 	}
 
 

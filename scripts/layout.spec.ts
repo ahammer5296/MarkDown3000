@@ -127,6 +127,26 @@ describe('split scroll-sync preference', async () => {
 		assert.equal(tabManager.splitScrollSyncPreference, true);
 	});
 
+	test('the link is one state for every tab, not a per-tab memory', () => {
+		reset();
+		const first = splitTab('/notes/first.md');
+		const second = splitTab('/notes/second.md');
+
+		tabManager.toggleScrollSync(second.id);
+		assert.deepEqual(
+			tabManager.tabs.map((tab) => tab.isScrollSynced),
+			[true, true],
+			'flipping the link in one split flips it everywhere',
+		);
+
+		tabManager.toggleScrollSync(first.id);
+		assert.deepEqual(
+			tabManager.tabs.map((tab) => tab.isScrollSynced),
+			[false, false],
+		);
+		assert.equal(tabManager.splitScrollSyncPreference, false, 'and the persisted preference follows');
+	});
+
 	test('a splitter dragged past the end stops at the store bounds', () => {
 		// The move is unclamped and the store holds 0.1-0.9, so the two cannot
 		// disagree about where the bar stops.

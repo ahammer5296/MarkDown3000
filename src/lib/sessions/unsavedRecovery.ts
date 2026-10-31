@@ -33,15 +33,26 @@ type RecoveryTarget = {
 
 /** Restore over clean session tabs only; never merge two unsaved buffers. The
  * saved baseline travels too, so a save still meets the external-change check. */
-function restoreRecoveryTabs(manager: RecoveryTarget, json: string) {
+function restoreRecoveryTabs(manager: RecoveryTarget, json: string, splitScrollSync: boolean) {
 	// Validate the entire record before changing any tabs.
 	for (const snapshot of parseRecovery(json)) {
 		const existing = snapshot.path
 			? manager.tabs.find((tab) => tab.path === snapshot.path && !tab.isDirty)
 			: undefined;
 		if (existing) manager.closeTab(existing.id);
-		// Editor-first keeps potentially pathological preview input out of startup.
-		const id = manager.insertTransferredTab({ ...snapshot, isEditing: true, isSplit: false });
+		// Unsaved buffers come back in split view: it is the layout the reader
+		// was working in, and the mode an untitled tab had never reached the
+		// window-state snapshot, so editor-only here silently dropped it on
+		// every restart. `isEditing` stays false because split already grants
+		// the editor; closing it lands on the preview, like any other split.
+		// Scroll sync is the app-wide preference, not the snapshot's per-tab
+		// copy, so the link matches every other window and tab.
+		const id = manager.insertTransferredTab({
+			...snapshot,
+			isEditing: false,
+			isSplit: true,
+			isScrollSynced: splitScrollSync,
+		});
 		const tab = manager.tabs.find((tab) => tab.id === id);
 		if (tab && snapshot.isTruncated) tab.isTruncated = true;
 	}
@@ -49,17 +60,20 @@ function restoreRecoveryTabs(manager: RecoveryTarget, json: string) {
 
 /** Restore the given records and return the other labels consumed.
  * A corrupt record of another window is reported and left on disk. A corrupt
- * record of this window throws: the caller must not overwrite it. */
+ * record of this window throws: the caller must not overwrite it.
+ * `splitScrollSync` is the app-wide link-preview preference applied to every
+ * recovered tab. */
 export function restoreRecords(
 	manager: RecoveryTarget,
 	records: readonly [string, string][],
 	ownLabel: string,
 	onError: (error: unknown) => void,
+	splitScrollSync = false,
 ): string[] {
 	const consumed: string[] = [];
 	for (const [label, json] of records) {
 		try {
-			restoreRecoveryTabs(manager, json);
+			restoreRecoveryTabs(manager, json, splitScrollSync);
 		} catch (error) {
 			if (label === ownLabel) throw error;
 			onError(error);

@@ -1675,6 +1675,30 @@ describe('tabs the store builds', () => {
 		assert.equal(tab.anchorLine, 0);
 	});
 
+	test('restored tabs take the app-wide scroll-link preference, not their saved copies', () => {
+		const previous = settings.splitScrollSync;
+		settings.splitScrollSync = true;
+		try {
+			tabManager.restoreState(
+				JSON.stringify({
+					version: 2,
+					activeTabId: 'a',
+					tabs: [
+						{ id: 'a', path: '/notes/a.md', title: 'a.md', isEditing: false, isSplit: true, splitRatio: 0.5, isScrollSynced: false, scrollTop: 0, scrollPercentage: 0, anchorLine: 0 },
+						{ id: 'b', path: '/notes/b.md', title: 'b.md', isEditing: false, isSplit: true, splitRatio: 0.5, isScrollSynced: false, scrollTop: 0, scrollPercentage: 0, anchorLine: 0 },
+					],
+				}),
+			);
+			assert.deepEqual(
+				tabManager.tabs.map((tab) => tab.isScrollSynced),
+				[true, true],
+				'every restored tab starts with the one link answer',
+			);
+		} finally {
+			settings.splitScrollSync = previous;
+		}
+	});
+
 	test('a percentage is not invented to go with the anchor', () => {
 		// The view state carries `scrollTop` but neither height, so no fraction of
 		// the scrollable range can be computed from it. `anchorLine` is the first

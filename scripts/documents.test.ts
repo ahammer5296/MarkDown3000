@@ -268,8 +268,19 @@ describe('unsaved recovery', () => {
 		assert.equal(target.tabs[1].rawContent, 'unsaved text');
 		assert.equal(target.tabs[1].originalContent, 'saved');
 		assert.equal(target.tabs[1].isDirty, true);
-		assert.equal(target.tabs[1].isEditing, true);
-		assert.equal(target.tabs[1].isSplit, false);
+		assert.equal(target.tabs[1].isEditing, false);
+		assert.equal(target.tabs[1].isSplit, true, 'a recovered buffer comes back in split view, the layout it was in');
+	});
+
+	test('recovered buffers take the app-wide link preference', () => {
+		const target = manager();
+		restoreRecords(target, [['main', JSON.stringify([{ ...document, isEditing: true, isSplit: false, isScrollSynced: false }])]], 'main', (error) => {
+			throw error;
+		}, true);
+		const tab = target.tabs[0];
+		assert.equal(tab.isSplit, true);
+		assert.equal(tab.isEditing, false);
+		assert.equal(tab.isScrollSynced, true, 'the saved per-tab copy does not outvote the app-wide link');
 	});
 
 	test('a corrupt record of another window is reported, skipped, and left unconsumed', () => {

@@ -565,7 +565,7 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 	async function restoreUnsavedChanges() {
 		try {
 			const records = await commands.claimUnsavedRecovery();
-			const consumed = restoreRecords(tabManager, records, appWindow.label, reportRecoveryError);
+			const consumed = restoreRecords(tabManager, records, appWindow.label, reportRecoveryError, settings.splitScrollSync);
 			// Publish the new owner before removing stale window copies.
 			await commands.saveUnsavedRecovery(recoverySnapshot(tabManager.tabs));
 			await commands.clearUnsavedRecovery(consumed);
