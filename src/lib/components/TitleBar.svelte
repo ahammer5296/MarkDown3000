@@ -12,6 +12,7 @@
 	import { shortcutLabel } from '../utils/shortcuts.js';
 	import { TitleBarPlatform } from '../stores/titleBarPlatform.svelte.js';
 	import { canExportTab } from '../utils/tabFileActions.js';
+	import { isHomePath } from '../utils/homeTab.js';
 	import { openNewWindow, openPinnedTagWindow } from '../utils/pinnedTagWindow.js';
 	import { basename } from '../utils/pathIdentity.js';
 	import { getVersion } from '@tauri-apps/api/app';
@@ -428,7 +429,7 @@
 					><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
 				{t('folder.openFolder', currentLanguage)}
 			</button>
-					{#if currentFile !== '' || (tabManager.activeTab && tabManager.activeTab.isEditing)}
+					{#if tabManager.activeTab && !isHomePath(tabManager.activeTab.path)}
 						<button
 						class="home-menu-item"
 						onclick={() => {

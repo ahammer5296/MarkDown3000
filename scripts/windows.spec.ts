@@ -1266,6 +1266,40 @@ describe('window organization', () => {
 		return { view, items, labels: items.map((item) => item.textContent?.replace(/\s+/g, ' ').trim() ?? '') };
 	}
 
+	test('a restored unsaved tab offers Save and Save As outside the editor pane', async () => {
+		// Unsaved recovery brings an untitled buffer back as a split, not an
+		// editor pane (`isEditing: false, isSplit: true`). The Home menu used to
+		// decide from `currentFile` and `isEditing` alone, so both entries
+		// disappeared even though Ctrl+S and Ctrl+Shift+S still saved the buffer.
+		const { default: TitleBar } = await import('../src/lib/components/TitleBar.svelte');
+		tabManager.closeAll();
+		tabManager.addNewTab();
+		const tab = tabManager.activeTab!;
+		tab.isEditing = false;
+		tab.isSplit = true;
+		using view = mounted(TitleBar, {
+			isFocused: true,
+			isScrolled: false,
+			currentFile: '',
+			liveMode: false,
+			windowTitle: tab.title,
+			showHome: false,
+			isEditing: false,
+			ontoggleHome: () => {},
+			ononpenFileLocation: () => {},
+			ontoggleLiveMode: () => {},
+			onsetViewMode: () => {},
+			theme: 'dark',
+		});
+		view.target.querySelector<HTMLButtonElement>('.icon-home-btn')!.click();
+		flushSync();
+		const labels = [...view.target.querySelectorAll<HTMLButtonElement>('.home-menu-item')].map(
+			(item) => item.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+		);
+		assert.ok(labels.some((label) => label.startsWith(t('menu.save', 'en'))), `Save missing: ${labels.join(' | ')}`);
+		assert.ok(labels.some((label) => label.startsWith(t('menu.saveAs', 'en'))), `Save As missing: ${labels.join(' | ')}`);
+	});
+
 	test('window organization exposes move, merge, and carry actions', async () => {
 		// Move: the tab's context menu offers every other window by name, and
 		// choosing one asks this window to move the tab there.
