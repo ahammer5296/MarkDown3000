@@ -1,6 +1,10 @@
 export const MIN_PREVIEW_MAX_WIDTH = 640;
 export const MAX_PREVIEW_MAX_WIDTH = 1600;
 export const DEFAULT_PREVIEW_MAX_WIDTH = 880;
+// MacDown fills the pane, so an install with no preference stored gets the
+// unconstrained column. Only an explicit `false` narrows it back to the width
+// above.
+export const DEFAULT_PREVIEW_FULL_WIDTH = true;
 
 export function normalizePreviewMaxWidth(value: unknown): number {
 	if (value === null || value === '') return DEFAULT_PREVIEW_MAX_WIDTH;
@@ -18,5 +22,6 @@ export function adjustPreviewMaxWidth(value: unknown, delta: number): number {
 }
 
 export function getStoredPreviewFullWidth(value: string | null, legacyValue: string | null): boolean {
-	return (value ?? legacyValue) === 'true';
+	const stored = value ?? legacyValue;
+	return stored === null || stored === '' ? DEFAULT_PREVIEW_FULL_WIDTH : stored === 'true';
 }

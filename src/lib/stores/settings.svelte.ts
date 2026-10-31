@@ -33,6 +33,7 @@ import {
 	type TitlebarToolbarPlacement,
 } from '../utils/titlebarToolbar.js';
 import {
+	DEFAULT_PREVIEW_FULL_WIDTH,
 	DEFAULT_PREVIEW_MAX_WIDTH,
 	getStoredPreviewFullWidth,
 	normalizePreviewMaxWidth,
@@ -295,6 +296,13 @@ const LEGACY_START_IN_EDITOR_KEY = 'editor.startInEditor';
 const LEGACY_PREVIEW_FULL_WIDTH_KEY = 'isFullWidth';
 const LEGACY_AUTO_SAVE_KEY = 'editor.autoSave';
 const LEGACY_CONFIRM_BEFORE_SAVE_KEY = 'editor.confirmBeforeSave';
+/*
+ * Written the first time this build loads settings. Until it exists, a stored
+ * `preview.fullWidth = false` is the old narrow column, not a choice: the
+ * preview now fills the pane the way MacDown does. Marking the switch keeps it
+ * one-time, so turning Full Width off afterwards sticks across restarts.
+ */
+const PREVIEW_FULL_WIDTH_PANE_MIGRATION_KEY = 'preview.fullWidthPaneDefault';
 
 function hasStorage(): boolean {
 	return typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function';
@@ -570,8 +578,8 @@ export class SettingsStore {
 	linksOpenInNewTab = $state(false);
 	editorMaxWidth = $state(EDITOR_MAX_WIDTH_RANGE.default);
 	previewMaxWidth = $state(DEFAULT_PREVIEW_MAX_WIDTH);
-	// Preview ignores previewMaxWidth and fills the pane.
-	previewFullWidth = $state(false);
+	// Preview ignores previewMaxWidth and fills the pane, as MacDown does.
+	previewFullWidth = $state(DEFAULT_PREVIEW_FULL_WIDTH);
 	// Preview zoom, in percent. See ZOOM_LEVEL_RANGE.
 	zoomLevel = $state(ZOOM_LEVEL_RANGE.default);
 	theme = $state<ThemeSetting>(DEFAULT_THEME);
@@ -1014,7 +1022,16 @@ export function createSettingsPersistence(): PersistedSetting<SettingsStore>[] {
 			// immediately, and `??` prefers it, so the legacy one stops being
 			// consulted after that — the same treatment `editor.openFileMode` and
 			// `editor.autoSaveEdits` give theirs.
+			//
+			// The first load after this build also switches an install that had
+			// the old narrow default to the pane-filling one, once; the marker
+			// above is what makes it a switch rather than an override.
 			load: (s, raw) => {
+				if (readStoredKey(PREVIEW_FULL_WIDTH_PANE_MIGRATION_KEY) === null) {
+					writeStoredSetting(PREVIEW_FULL_WIDTH_PANE_MIGRATION_KEY, 'true');
+					s.previewFullWidth = DEFAULT_PREVIEW_FULL_WIDTH;
+					return;
+				}
 				s.previewFullWidth = getStoredPreviewFullWidth(raw, readStoredKey(LEGACY_PREVIEW_FULL_WIDTH_KEY));
 			},
 		},

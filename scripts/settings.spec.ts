@@ -654,15 +654,33 @@ describe('settings persistence', async () => {
 		assert.equal(localStorage.getItem('preview.maxWidth'), '880');
 	});
 
+	test('the pane-filling default replaces a stored narrow column exactly once', () => {
+		resetStorage({ 'preview.fullWidth': 'false' });
+		const store = createStore();
+
+		assert.equal(store.previewFullWidth, true, 'the old narrow default is not a choice');
+		flushSync();
+		assert.equal(localStorage.getItem('preview.fullWidth'), 'true');
+		assert.equal(localStorage.getItem('preview.fullWidthPaneDefault'), 'true', 'the one-time switch is marked');
+
+		// After the switch, the menu toggle is the only thing that moves it.
+		store.previewFullWidth = false;
+		flushSync();
+		assert.equal(createStore().previewFullWidth, false, 'turning full width off sticks across restarts');
+	});
+
 	test('the legacy full-width key is honoured once and then superseded', () => {
-		resetStorage({ isFullWidth: 'true' });
+		resetStorage();
+		assert.equal(createStore().previewFullWidth, true, 'nothing stored fills the pane like MacDown');
+
+		resetStorage({ isFullWidth: 'true', 'preview.fullWidthPaneDefault': 'true' });
 		assert.equal(createStore().previewFullWidth, true, 'an install upgrading from the old key keeps its setting');
 
 		// The old key is left in place rather than deleted — `read` touches one field
 		// and so cannot remove a second key — and the new one takes precedence from
 		// the first write onwards, which is how `editor.openFileMode` and
 		// `editor.autoSaveEdits` treat theirs.
-		resetStorage({ isFullWidth: 'true', 'preview.fullWidth': 'false' });
+		resetStorage({ isFullWidth: 'true', 'preview.fullWidth': 'false', 'preview.fullWidthPaneDefault': 'true' });
 		assert.equal(createStore().previewFullWidth, false);
 	});
 

@@ -7,7 +7,7 @@ import { resolveLocalFileLinkPath } from '../src/lib/utils/localFileLinks.js';
 import { followDocumentLink, handlePreviewClick, openRelativeMarkdownTarget, openWithSystem, type PreviewClickDeps } from '../src/lib/utils/previewLinks.js';
 import { type KeyContext, viewerCommandFor } from '../src/lib/utils/viewerKeymap.js';
 import { viewerCommandTable, type ViewerCommandHost } from '../src/lib/utils/viewerCommands.js';
-import { adjustPreviewMaxWidth, DEFAULT_PREVIEW_MAX_WIDTH, getPreviewContentWidth, getStoredPreviewFullWidth, MAX_PREVIEW_MAX_WIDTH, MIN_PREVIEW_MAX_WIDTH, normalizePreviewMaxWidth } from '../src/lib/utils/previewWidth.js';
+import { adjustPreviewMaxWidth, DEFAULT_PREVIEW_FULL_WIDTH, DEFAULT_PREVIEW_MAX_WIDTH, getPreviewContentWidth, getStoredPreviewFullWidth, MAX_PREVIEW_MAX_WIDTH, MIN_PREVIEW_MAX_WIDTH, normalizePreviewMaxWidth } from '../src/lib/utils/previewWidth.js';
 import { normalizeAssetPath } from '../src/lib/utils/exportHtml.js';
 import { previewLayout } from '../src/lib/utils/previewLayout.ts';
 import { processMarkdownHtml } from '../src/lib/utils/markdown.ts';
@@ -435,7 +435,12 @@ describe('preview width', () => {
 		assert.equal(getStoredPreviewFullWidth('true', 'false'), true);
 		assert.equal(getStoredPreviewFullWidth('false', 'true'), false);
 		assert.equal(getStoredPreviewFullWidth(null, 'true'), true);
-		assert.equal(getStoredPreviewFullWidth(null, null), false);
+		assert.equal(getStoredPreviewFullWidth(null, 'false'), false);
+		// Nothing stored: MacDown fills the pane, so an untouched install starts
+		// in full width. Only an explicit `false` narrows the column.
+		assert.equal(DEFAULT_PREVIEW_FULL_WIDTH, true);
+		assert.equal(getStoredPreviewFullWidth(null, null), DEFAULT_PREVIEW_FULL_WIDTH);
+		assert.equal(getStoredPreviewFullWidth('', null), DEFAULT_PREVIEW_FULL_WIDTH);
 	});
 
 	test('preview width keyboard shortcuts avoid editable controls and app modals', () => {
