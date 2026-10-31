@@ -15,7 +15,12 @@ import type { TranslationKey } from './i18n.js';
  */
 export type OpenFileMode = 'preview' | 'editor' | 'split';
 
-export const DEFAULT_OPEN_FILE_MODE: OpenFileMode = 'preview';
+/**
+ * Split, the way MacDown 3000 opens a document: editor on the left, preview on
+ * the right. Preview alone is one click away, and a reader who prefers it
+ * keeps it — the first write of their choice ends the default.
+ */
+export const DEFAULT_OPEN_FILE_MODE: OpenFileMode = 'split';
 
 /** The Settings select, in order: the one control, with its three answers. */
 export const OPEN_FILE_MODE_OPTIONS: readonly { value: OpenFileMode; labelKey: TranslationKey }[] = [
@@ -32,12 +37,17 @@ export function isOpenFileMode(value: unknown): value is OpenFileMode {
  * The stored preference, and what to do about the boolean it replaced.
  *
  * Until split view became a third answer this was `editor.startInEditor`, a
- * checkbox. An upgrade must not change what anybody's app does, so a machine
- * with no `editor.openFileMode` yet is asked the old question instead — `true`
- * meant "editor", and its `false`/absent meant "preview", which is the default
- * here. The old key is left where it is rather than migrated away: it costs
- * nothing, and a user who rolls back to the previous version finds their
- * setting still there.
+ * checkbox. A machine with no `editor.openFileMode` yet is asked that old
+ * question instead — `true` meant "editor" and `false` meant "preview" — so a
+ * rollback keeps its meaning. Only a machine that never answered it at all
+ * falls through to the current default, split view. The old key is left where
+ * it is rather than migrated away: it costs nothing, and a user who rolls back
+ * to the previous version finds their setting still there.
+ *
+ * The store adds one more step on top of this resolver: the first launch after
+ * the default changed treats a stored "preview" as the old default and switches
+ * it to split view once (see `OPEN_FILE_MODE_SPLIT_MIGRATION_KEY`). An explicit
+ * "editor" choice is left alone.
  *
  * Read once. The first write of the new key ends the fallback, so a reader who
  * later picks "preview" does not get "editor" back on the next launch.
@@ -45,5 +55,7 @@ export function isOpenFileMode(value: unknown): value is OpenFileMode {
 export function resolveOpenFileMode(stored: string | null, legacyStartInEditor: string | null): OpenFileMode {
 	if (stored !== null) return isOpenFileMode(stored) ? stored : DEFAULT_OPEN_FILE_MODE;
 
-	return legacyStartInEditor === 'true' ? 'editor' : DEFAULT_OPEN_FILE_MODE;
+	if (legacyStartInEditor === 'true') return 'editor';
+	if (legacyStartInEditor === 'false') return 'preview';
+	return DEFAULT_OPEN_FILE_MODE;
 }

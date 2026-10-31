@@ -654,6 +654,25 @@ describe('settings persistence', async () => {
 		assert.equal(localStorage.getItem('preview.maxWidth'), '880');
 	});
 
+	test('the split-view default replaces a stored preview choice exactly once', () => {
+		resetStorage({ 'editor.openFileMode': 'preview' });
+		const store = createStore();
+		assert.equal(store.openFileMode, 'split', 'the old preview default is not a choice');
+		flushSync();
+		assert.equal(localStorage.getItem('editor.openFileMode'), 'split');
+		assert.equal(localStorage.getItem('editor.openFileModeSplitDefault'), 'true', 'the one-time switch is marked');
+
+		// After the switch, the setting is the only thing that moves it.
+		store.openFileMode = 'preview';
+		flushSync();
+		assert.equal(createStore().openFileMode, 'preview', 'picking preview afterwards sticks across restarts');
+	});
+
+	test('the split-view default leaves an explicit editor choice alone', () => {
+		resetStorage({ 'editor.openFileMode': 'editor' });
+		assert.equal(createStore().openFileMode, 'editor', 'editor was never the default, so it was chosen');
+	});
+
 	test('the pane-filling default replaces a stored narrow column exactly once', () => {
 		resetStorage({ 'preview.fullWidth': 'false' });
 		const store = createStore();
@@ -1060,10 +1079,10 @@ describe('settings persistence', async () => {
 		assert.ok(OPEN_FILE_TARGET_OPTIONS.every((option) => isOpenFileTarget(option.value)));
 	});
 
-	test('the setting is one control, defaulting to preview', async () => {
+	test('the setting is one control, defaulting to split view', async () => {
 		const { OPEN_FILE_MODE_OPTIONS, isOpenFileMode } = await import('../src/lib/utils/openFileMode.js');
 		resetStorage();
-		assert.equal(createStore().openFileMode, 'preview');
+		assert.equal(createStore().openFileMode, 'split');
 		// One select with the three answers the store accepts, each under its own label.
 		assert.deepEqual(OPEN_FILE_MODE_OPTIONS.map((option) => option.value), ['preview', 'editor', 'split']);
 		assert.ok(OPEN_FILE_MODE_OPTIONS.every((option) => isOpenFileMode(option.value)));

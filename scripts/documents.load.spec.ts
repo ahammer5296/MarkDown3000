@@ -61,6 +61,17 @@ describe('checked read migration', () => {
 		};
 	});
 
+	// The partial read belongs to preview mode; split view would open the file
+	// editable and take the full-read path these tests never reach.
+	let settingsBefore: typeof settings.openFileMode;
+	beforeAll(() => {
+		settingsBefore = settings.openFileMode;
+		settings.openFileMode = 'preview';
+	});
+	afterAll(() => {
+		settings.openFileMode = settingsBefore;
+	});
+
 	function makeSession() {
 		return createDocumentSession({
 			setShowHome: () => {},
@@ -1023,6 +1034,20 @@ describe('truncated buffer guard', () => {
 				return Promise.resolve(handleInvoke(cmd, args)).then((value) => value);
 			},
 		};
+	});
+
+	/*
+	 * These tests are about the preview's partial read: with split view as the
+	 * default the file would open editable, take the full-read path, and never
+	 * reach the slice these tests freeze. The mode is therefore stated here.
+	 */
+	let settingsBefore: typeof settings.openFileMode;
+	beforeAll(() => {
+		settingsBefore = settings.openFileMode;
+		settings.openFileMode = 'preview';
+	});
+	afterAll(() => {
+		settings.openFileMode = settingsBefore;
 	});
 
 	const errors: string[] = [];

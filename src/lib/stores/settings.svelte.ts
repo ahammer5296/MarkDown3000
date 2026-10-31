@@ -303,6 +303,15 @@ const LEGACY_CONFIRM_BEFORE_SAVE_KEY = 'editor.confirmBeforeSave';
  * one-time, so turning Full Width off afterwards sticks across restarts.
  */
 const PREVIEW_FULL_WIDTH_PANE_MIGRATION_KEY = 'preview.fullWidthPaneDefault';
+/*
+ * Written the first time this build loads settings. Until it exists, a stored
+ * `editor.openFileMode = 'preview'` is the old default rather than a choice:
+ * files now open in split view, the way MacDown 3000 shows a document. An
+ * explicit `editor` choice survives the switch, because that one was never the
+ * default. Marking the switch keeps it one-time, so picking Preview afterwards
+ * sticks across restarts.
+ */
+const OPEN_FILE_MODE_SPLIT_MIGRATION_KEY = 'editor.openFileModeSplitDefault';
 
 function hasStorage(): boolean {
 	return typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function';
@@ -989,8 +998,19 @@ export function createSettingsPersistence(): PersistedSetting<SettingsStore>[] {
 			// The second key is read, never written: it is the boolean this
 			// setting replaced, and it is what an existing install still has on
 			// the first launch after the upgrade. See `resolveOpenFileMode`.
+			//
+			// The first load after this build also switches an install that
+			// still had the old preview default to split view, once; an
+			// explicit editor choice is left alone. The marker is what makes it
+			// a switch rather than an override.
 			load: (s, raw) => {
-				s.openFileMode = resolveOpenFileMode(raw, readStoredKey(LEGACY_START_IN_EDITOR_KEY));
+				const stored = resolveOpenFileMode(raw, readStoredKey(LEGACY_START_IN_EDITOR_KEY));
+				if (readStoredKey(OPEN_FILE_MODE_SPLIT_MIGRATION_KEY) === null) {
+					writeStoredSetting(OPEN_FILE_MODE_SPLIT_MIGRATION_KEY, 'true');
+					s.openFileMode = stored === 'editor' ? 'editor' : DEFAULT_OPEN_FILE_MODE;
+					return;
+				}
+				s.openFileMode = stored;
 			},
 		},
 		{

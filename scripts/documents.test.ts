@@ -576,13 +576,16 @@ describe('open file mode', () => {
 		assert.ok(!isOpenFileMode('Editor'));
 	});
 
-	test('an install upgrading from the checkbox opens files exactly as it did', () => {
-		// The whole point of the migration: nobody who upgrades sees their app
-		// behave differently on the first launch.
+	test('the legacy checkbox still resolves to the mode it described', () => {
+		// `true` meant editor and `false` meant preview. The store's one-time
+		// switch to the new split default is a separate layer; this resolver
+		// keeps the old key meaning what it said, so a rollback is not a
+		// surprise.
 		assert.equal(resolveOpenFileMode(null, 'true'), 'editor');
 		assert.equal(resolveOpenFileMode(null, 'false'), 'preview');
-		// Never set it at all — the default, which is what that install did.
-		assert.equal(resolveOpenFileMode(null, null), 'preview');
+		// Never set it at all — the default, split view like MacDown 3000.
+		assert.equal(resolveOpenFileMode(null, null), 'split');
+		assert.equal(DEFAULT_OPEN_FILE_MODE, 'split');
 	});
 
 	test('the old boolean stops being consulted once a choice exists', () => {
