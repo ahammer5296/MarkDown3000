@@ -357,6 +357,19 @@
 				),
 			],
 		);
+		// `endCursorState` is the documented way, but it is applied by the edit
+		// operation itself, and a button click reaches this through
+		// `getAction().run()`, whose own focus handling runs afterwards. Setting
+		// it again once the edit has landed leaves the reader with the fragment
+		// they selected whichever entry point ran the tool.
+		editor.setSelection(
+			new monaco.Selection(
+				after.startLineNumber,
+				after.startColumn,
+				after.endLineNumber,
+				after.endColumn,
+			),
+		);
 	};
 
 	// Which marker each of these tools owns, and what it replaces, lives in
@@ -808,9 +821,15 @@
 		editor.focus();
 		if (actionId === 'insert-table-grid' && payload && typeof payload === 'object') {
 			insertTableCustom(payload.rows ?? 2, payload.cols ?? 3);
+			editor.focus();
 			return;
 		}
 		editor.getAction(actionId)?.run();
+		// A toolbar click leaves the focus on the button: the action runs, the
+		// selection is restored, and then the reader sees none of it because the
+		// editor is not the focused element any more. Hand the focus back, the
+		// way the keyboard path never lost it.
+		editor.focus();
 	}
 
 	/**

@@ -254,7 +254,14 @@ export function remapLineMarkerSelection(
 	};
 
 	const startColumn = wholeLines ? 1 : moved(selection.startLineNumber, selection.startColumn);
-	const endColumn = moved(selection.endLineNumber, selection.endColumn);
+	// A selection dragged from one line to the START of the next ends before any
+	// character of that line. Its marker is written after that point, so column 1
+	// stays column 1; shifting it would quietly select the new bullet.
+	const endsBeforeNextLine =
+		selection.endColumn === 1 && selection.endLineNumber > selection.startLineNumber;
+	const endColumn = endsBeforeNextLine
+		? 1
+		: moved(selection.endLineNumber, selection.endColumn);
 
 	return {
 		startLineNumber: selection.startLineNumber,
