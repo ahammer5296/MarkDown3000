@@ -1,6 +1,6 @@
 {
 	"name": "markdown3000",
-	"version": "1.0.2",
+	"version": "1.0.3",
 	"description": "A MacDown 3000 style Markdown editor for Windows",
 	"type": "module",
 	"imports": {
