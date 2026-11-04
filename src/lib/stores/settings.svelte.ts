@@ -647,6 +647,9 @@ export class SettingsStore {
 
 	editorFont = $state('Consolas');
 	editorFontSize = $state(EDITOR_FONT_SIZE_RANGE.default);
+	// Draw headings larger than body text in the editor, by level. Off leaves
+	// the semantic layer's colour and weight alone at body size.
+	headingSizes = $state(true);
 	previewFont = $state('Segoe UI');
 	previewFontSize = $state(PREVIEW_FONT_SIZE_RANGE.default);
 	codeFont = $state('Consolas');
@@ -1153,6 +1156,7 @@ export function createSettingsPersistence(): PersistedSetting<SettingsStore>[] {
 		},
 		stringSetting('editor.font', (s) => s.editorFont, (s, v) => { s.editorFont = v; }),
 		numberSetting('editor.fontSize', EDITOR_FONT_SIZE_RANGE, (s) => s.editorFontSize, (s, v) => { s.editorFontSize = v; }),
+		booleanSetting('editor.headingSizes', (s) => s.headingSizes, (s, v) => { s.headingSizes = v; }),
 		stringSetting('preview.font', (s) => s.previewFont, (s, v) => { s.previewFont = v; }),
 		numberSetting('preview.fontSize', PREVIEW_FONT_SIZE_RANGE, (s) => s.previewFontSize, (s, v) => { s.previewFontSize = v; }),
 		stringSetting('preview.codeFont', (s) => s.codeFont, (s, v) => { s.codeFont = v; }),

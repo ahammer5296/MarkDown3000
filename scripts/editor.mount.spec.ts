@@ -56,6 +56,9 @@ function fakeMonaco(fontIsMonospace: boolean) {
 		setPosition: (next: Position) => void (position = next),
 		getPosition: () => position,
 		focus() {},
+		createDecorationsCollection: () => ({ set() {}, clear() {} }),
+		getDomNode: () => null,
+		onDidChangeModel: () => disposable,
 		onDidChangeModelContent: () => disposable,
 		onDidChangeCursorPosition: () => disposable,
 		onDidChangeCursorSelection: () => disposable,
@@ -136,7 +139,7 @@ function mount({
 	let ready = false;
 	window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as never;
 
-	teardown = mountEditor({
+	const mounted = mountEditor({
 		monaco: fake.monaco as never,
 		container: document.createElement('div'),
 		doc: {
@@ -190,6 +193,7 @@ function mount({
 			events.push(`ready=${value}`);
 		},
 	});
+	teardown = mounted.dispose;
 
 	// The layout the settings effect settles on once `editorReady` flips.
 	const settled = updatedEditorOptions(settings, zoomLevel, monospace, false);

@@ -15,6 +15,7 @@ import {
 	provideMarkdownCompletionItems,
 } from './markdownCompletion.js';
 import { headingFoldRanges, headingSymbols } from './headingSymbols.js';
+import { attachHeadingDecorations } from './editorHeadings.js';
 import { asBufferLine, editorTopLineForTabAnchor, lineCoordinates, type BufferLine } from './lineCoordinates.js';
 import { editorKeyCommands, type EditorKeyHandler } from './editorActions.js';
 
@@ -50,8 +51,16 @@ export type MountEditorDeps = {
 	setEditorReady: (ready: boolean) => void;
 };
 
-/** Build the editor, place it, wire it up; returns the unmount cleanup. */
-export function mountEditor(deps: MountEditorDeps): () => void {
+/** What a mounted editor hands back besides the DOM it built. */
+export type MountedEditor = {
+	/** The unmount cleanup. */
+	dispose: () => void;
+	/** The settings switch for heading sizes; see `editorHeadings.ts`. */
+	setHeadingSizes: (enabled: boolean) => void;
+};
+
+/** Build the editor, place it, wire it up. */
+export function mountEditor(deps: MountEditorDeps): MountedEditor {
 	const {
 		monaco,
 		container,
@@ -228,6 +237,11 @@ export function mountEditor(deps: MountEditorDeps): () => void {
 	// version: utils/markdownCompletion.ts.
 	const { documentOutline, headingAnchors } = createDocumentOutline();
 
+	// Heading levels drawn at their own size (utils/editorHeadings.ts), from the
+	// same outline. The decorations are per line; the look is CSS in Editor.svelte.
+	const headingDecorations = attachHeadingDecorations({ editor, monaco, outline: documentOutline });
+	headingDecorations.setEnabled(settings.headingSizes);
+
 	// The colours that come from the renderer rather than from the grammar's
 	// regexes (`utils/semanticTokens.ts`). Registered once per editor, beside the
 	// completion provider, and disposed with it.
@@ -291,19 +305,23 @@ export function mountEditor(deps: MountEditorDeps): () => void {
 	// explicit "edit this fragment" beats the position the tab was left at.
 	jumps.spendPending();
 
-	return () => {
-		deps.setEditorReady(false);
-		doc.cancelPendingWordCount();
-		window.open = originalOpen;
-		mediaQuery.removeEventListener("change", updateTheme);
-		container.removeEventListener("wheel", wheelListener, { capture: true });
-		completionProvider.dispose();
-		semanticTokens.dispose();
-		documentSymbols.dispose();
-		foldingRanges.dispose();
+	return {
+		dispose: () => {
+			deps.setEditorReady(false);
+			doc.cancelPendingWordCount();
+			window.open = originalOpen;
+			mediaQuery.removeEventListener("change", updateTheme);
+			container.removeEventListener("wheel", wheelListener, { capture: true });
+			completionProvider.dispose();
+			semanticTokens.dispose();
+			documentSymbols.dispose();
+			foldingRanges.dispose();
+			headingDecorations.dispose();
 
-		if (editor && doc.currentTabId) doc.writePosition(doc.currentTabId);
+			if (editor && doc.currentTabId) doc.writePosition(doc.currentTabId);
 
-		editor.dispose();
+			editor.dispose();
+		},
+		setHeadingSizes: headingDecorations.setEnabled,
 	};
 }

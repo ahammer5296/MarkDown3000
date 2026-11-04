@@ -111,6 +111,12 @@
 	// `editorReady` guard, and `editor` only exists once the module has landed.
 	let monaco: typeof Monaco;
 	let editor: Monaco.editor.IStandaloneCodeEditor;
+	/**
+	 * The heading-size switch from `mountEditor`; see the effect below. State
+	 * because the mount hands it back after `editorReady` has already flipped:
+	 * a plain `let` would not wake an effect that ran before the assignment.
+	 */
+	let setHeadingSizes = $state<((enabled: boolean) => void) | undefined>();
 	let isApplyingExternalScroll = false;
 
 	let cursorPosition = $state<Monaco.Position | null>(null);
@@ -171,7 +177,7 @@
 	onMount(() => mountAfterLoad(async () => (monaco = await import("monaco-editor")), createEditor));
 
 	function createEditor() {
-		return mountEditor({
+		const mounted = mountEditor({
 			monaco,
 			container,
 			doc,
@@ -206,6 +212,12 @@
 			setCursorCount: (count) => (cursorCount = count),
 			setEditorReady: (ready) => (editorReady = ready),
 		});
+		setHeadingSizes = mounted.setHeadingSizes;
+
+		return () => {
+			setHeadingSizes = undefined;
+			mounted.dispose();
+		};
 	}
 
 	// Editing primitives used by the context-menu actions. They live at
@@ -657,6 +669,14 @@
 		if (editorReady && editor) applySettingsOptions();
 	});
 
+	// Heading sizes are decorations rather than Monaco options, so they do not
+	// travel through `applySettingsOptions`: the module that owns them hands
+	// back this switch. Reading the setting here is what makes the effect re-run
+	// when the reader flips it, and `editorReady` is what waits for the hand-back.
+	$effect(() => {
+		if (editorReady && setHeadingSizes) setHeadingSizes(settings.headingSizes);
+	});
+
 	// The count is not kept while hidden, so showing it has to take one.
 	$effect(() => {
 		if (editorReady && editor && settings.wordCount) doc.syncStatus();
@@ -919,6 +939,45 @@
 <style>
 	:global(.focus-mode-dim) {
 		opacity: 0.35;
+	}
+
+	/*
+	 * Heading levels in the editor (utils/editorHeadings.ts).
+	 *
+	 * The scale is vertical only. The decoration has already made the line box
+	 * taller, and scaling the text around that box's centre keeps every glyph
+	 * inside it. Width is untouched: Monaco's caret, selections, mouse targets
+	 * and soft wrap points were all measured before this rule ran, and they stay
+	 * on the characters they name.
+	 *
+	 * `:has` finds the line from the class the decoration put on its spans. The
+	 * variables are written by the same module that computes the line heights,
+	 * so the transform and the reserved space cannot disagree — including at the
+	 * zoom level where Monaco's 300px line-height cap starts to bite.
+	 */
+	.editor-container :global(.view-line:has(.md-heading-1) > span:first-child) {
+		transform: scaleY(var(--md-heading-1-scale, 1));
+		transform-origin: center;
+	}
+
+	.editor-container :global(.view-line:has(.md-heading-2) > span:first-child) {
+		transform: scaleY(var(--md-heading-2-scale, 1));
+		transform-origin: center;
+	}
+
+	.editor-container :global(.view-line:has(.md-heading-3) > span:first-child) {
+		transform: scaleY(var(--md-heading-3-scale, 1));
+		transform-origin: center;
+	}
+
+	.editor-container :global(.view-line:has(.md-heading-4) > span:first-child) {
+		transform: scaleY(var(--md-heading-4-scale, 1));
+		transform-origin: center;
+	}
+
+	.editor-container :global(.view-line:has(.md-heading-5) > span:first-child) {
+		transform: scaleY(var(--md-heading-5-scale, 1));
+		transform-origin: center;
 	}
 
 	.editor-outer {

@@ -1253,6 +1253,18 @@ describe('settings panes', async () => {
 		]);
 	});
 
+	test('heading sizes can be turned off from the editor pane', () => {
+		const toggle = row('editor-heading-sizes');
+		assert.equal(toggle.kind, 'toggle');
+		if (toggle.kind !== 'toggle') return;
+		assert.equal(toggle.key, 'headingSizes');
+
+		const settingsStore = store();
+		settingsStore.headingSizes = false;
+		flushSync();
+		assert.equal(localStorage.getItem('editor.headingSizes'), 'false');
+	});
+
 	test('no two controls in one settings pane carry the same label, in any language', () => {
 		// The preview pane shipped `preview-font` and `code-font` both under
 		// `settings.font`, and both sizes under `settings.fontSize`: four controls,

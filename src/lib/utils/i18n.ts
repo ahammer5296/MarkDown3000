@@ -94,6 +94,8 @@ const en = {
         resetPreviewSettings: 'Reset fonts and width',
         font: 'Font',
         fontSize: 'Font Size',
+        headingSizes: 'Heading sizes',
+        headingSizesHint: 'Show headings larger in the editor. Off keeps their color and weight at body size.',
         previewMaxWidth: 'Max width',
         previewBodyFont: 'Body font',
         previewBodyFontSize: 'Body font size',

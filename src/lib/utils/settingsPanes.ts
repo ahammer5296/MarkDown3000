@@ -83,6 +83,13 @@ export const SETTINGS_PANES: Record<'editor' | 'preview' | 'appearance' | 'files
 			{ kind: 'font', id: 'editor-font', labelKey: 'settings.font', key: 'editorFont' },
 			{ kind: 'number', id: 'editor-font-size', labelKey: 'settings.fontSize', key: 'editorFontSize', range: EDITOR_FONT_SIZE_RANGE, unit: 'px' },
 			{
+				kind: 'toggle',
+				id: 'editor-heading-sizes',
+				labelKey: 'settings.headingSizes',
+				hintKey: 'settings.headingSizesHint',
+				key: 'headingSizes',
+			},
+			{
 				kind: 'select',
 				id: 'editor-word-wrap',
 				labelKey: 'settings.wordWrap',

@@ -26,6 +26,8 @@ export default {
         resetPreviewSettings: 'Сбросить шрифты и ширину',
         font: 'Шрифт',
         fontSize: 'Размер шрифта',
+        headingSizes: 'Размеры заголовков',
+        headingSizesHint: 'Показывать заголовки крупнее в редакторе. Выключено — только цвет и жирность, как раньше.',
         previewMaxWidth: 'Макс. ширина',
         previewBodyFont: 'Шрифт текста',
         previewBodyFontSize: 'Размер шрифта текста',
