@@ -2884,6 +2884,7 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 									class:table-breakout={settings.previewTableBreakout}
 									class:table-fit={!settings.previewTableScroll}
 									class:soft-breaks={!settings.previewNewlineBreaks}
+									class:seamless-images={settings.previewSeamlessImages}
 									onscroll={handleScroll}
 									onclick={handleLinkClick}
 									onchange={handleTaskCheckboxChange}

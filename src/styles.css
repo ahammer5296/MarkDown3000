@@ -634,6 +634,23 @@ body {
 	border-radius: 8px;
 }
 
+.markdown-body.seamless-images img {
+	border-radius: 0;
+	vertical-align: bottom;
+}
+
+.markdown-body.seamless-images p.image-only {
+	line-height: 0;
+}
+
+.markdown-body.seamless-images p.image-only:has(+ p.image-only) {
+	margin-bottom: 0;
+}
+
+.markdown-body.seamless-images p.image-only br.softbreak {
+	display: inline;
+}
+
 .markdown-body code,
 .markdown-body kbd,
 .markdown-body pre,

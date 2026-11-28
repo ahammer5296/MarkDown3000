@@ -707,6 +707,15 @@ describe('preview patch', () => {
 
 	const bodies = () => Array.from(host.querySelectorAll('p')) as HTMLElement[];
 
+	test('identifies image-only paragraphs without changing paragraphs containing text', () => {
+		patch(split(
+			'<p><a href="https://example.com"><img src="https://example.com/1.png"></a><br class="softbreak">\n<a href="https://example.com"><img src="https://example.com/2.png"></a></p>',
+			'<p>Caption <img src="https://example.com/3.png"></p>',
+			'<p><img src="https://example.com/4.png"></p>',
+		));
+		expect(bodies().map((paragraph) => paragraph.classList.contains('image-only'))).toEqual([true, false, true]);
+	});
+
 	describe('the first render', () => {
 		test('inserts every block, folds each section under its heading, and hands all of it on', () => {
 			const result = patch(split(h(1, 1, 'Title'), p(3, 'alpha'), p(5, 'beta')));

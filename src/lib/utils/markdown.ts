@@ -761,6 +761,18 @@ export function processBlockMarkup(root: Element, filePath: string): void {
 		}
 	}
 
+	// Only image-only paragraphs may have their line height collapsed in preview.
+	for (const paragraph of root.querySelectorAll('p')) {
+		const nodes = Array.from(paragraph.childNodes);
+		const isImage = (node: Node): boolean => node.nodeType === 1 && (
+			(node as Element).tagName === 'IMG' || ((node as Element).tagName === 'A' && node.childNodes.length === 1 && isImage(node.childNodes[0]))
+		);
+		if (nodes.some(isImage) && nodes.every((node) =>
+			isImage(node) || (node.nodeType === 3 && !node.textContent?.trim()) ||
+			(node.nodeType === 1 && (node as Element).tagName === 'BR')
+		)) paragraph.classList.add('image-only');
+	}
+
 	for (const a of root.querySelectorAll("a")) {
 		const href = a.getAttribute("href");
 		if (href && isYoutubeLink(href)) {

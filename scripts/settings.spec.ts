@@ -1249,6 +1249,7 @@ describe('settings panes', async () => {
 			'preview-annotations',
 			'preview-table-breakout',
 			'preview-table-scroll',
+			'preview-seamless-images',
 			'preview-newline-breaks',
 		]);
 	});

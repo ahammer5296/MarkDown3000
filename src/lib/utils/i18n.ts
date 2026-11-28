@@ -122,6 +122,8 @@ const en = {
         previewTableScroll: 'Scroll Wide Tables',
         previewTableBreakoutHint: 'Spreads into the side margins',
         previewTableScrollHint: 'On: scroll. Off: squeeze to fit',
+        previewSeamlessImages: 'Join image blocks',
+        previewSeamlessImagesHint: 'Remove rounded corners and gaps between consecutive images',
         previewNewlineBreaks: 'Every Newline Breaks the Line',
         previewNewlineBreaksHint: 'Off: a newline is a space, two trailing spaces break the line',
         showTabs: 'Show Tab Bar',

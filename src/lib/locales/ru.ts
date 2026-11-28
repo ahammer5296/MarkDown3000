@@ -54,6 +54,8 @@ export default {
         previewTableScroll: 'Прокручивать широкие таблицы',
         previewTableBreakoutHint: 'Выходят на боковые поля',
         previewTableScrollHint: 'Вкл.: прокрутка. Выкл.: сжатие по ширине',
+        previewSeamlessImages: 'Соединять блоки изображений',
+        previewSeamlessImagesHint: 'Убрать скругление и промежутки между последовательными изображениями',
         previewNewlineBreaks: 'Каждый перевод строки разрывает строку',
         previewNewlineBreaksHint: 'Выкл.: перевод строки — это пробел, два пробела в конце разрывают строку',
         showTabs: 'Показывать вкладки',
