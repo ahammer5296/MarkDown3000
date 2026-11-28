@@ -778,6 +778,10 @@
 		jumps.revealSourceRange(startLine, endLine, placement);
 	}
 
+	export function focus() {
+		editor?.focus();
+	}
+
 	export function revealHeader(sourceLine: BufferLine | null, text: string) {
 		jumps.revealHeader(sourceLine, text);
 	}

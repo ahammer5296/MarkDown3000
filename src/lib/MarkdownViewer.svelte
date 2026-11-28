@@ -34,6 +34,7 @@ import { createColdEnrichmentRestore } from './sessions/coldEnrichmentRestore.js
 	import { hasExportableDocument } from './utils/tabFileActions.js';
 	import { editorLanguageFor } from './utils/editorLanguage.js';
 	import { editorReadOnly } from './utils/editorOptions.js';
+	import { focusEditorForTab } from './utils/focusEditor.js';
 	import { viewModeOf } from './utils/titlebarToolbar.js';
 	import { buildMenuModel, installAppMenu, type MenuAction } from './utils/appMenu.js';
 	import ZoomOverlay from './components/ZoomOverlay.svelte';
@@ -169,6 +170,7 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 	const foldLayout: { current: FoldLayoutObservation | null } = { current: null };
 	
 	let editorPane = $state<{ 
+		focus: () => void;
 		syncScrollToPosition: (position: ScrollSyncPosition, options?: { cursorIntoView?: boolean }) => void;
 		setCursor: (line: number, column: number) => void;
 		scrollSyncPosition: () => ScrollSyncPosition | null;
@@ -485,7 +487,7 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 		setting: () => settings.openFileTarget,
 		isOpenHere: (path) => tabManager.tabs.some((tab) => isSameFilePath(tab, { path })),
 		listWindows: () => commands.listViewerWindows() as Promise<ViewerWindowEntry[]>,
-		openHere: (paths) => documentSession.openFiles(paths),
+		openHere: async (paths) => { for (const path of paths) await loadMarkdown(path); },
 		sendTo: async (label, paths) => {
 			await emitToWindow(label, 'open-files-here', paths);
 			await commands.focusWindow(label);
@@ -1058,7 +1060,21 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 	}
 
 	async function loadMarkdown(filePath: string, options: LoadMarkdownOptions = {}) {
-		return documentSession.loadMarkdown(filePath, options);
+		await documentSession.loadMarkdown(filePath, options);
+		if (!options.skipTabManagement && !options.navigate && tabManager.activeTab &&
+			isSameFilePath(tabManager.activeTab, { path: filePath })) {
+			void focusActiveEditor(tabManager.activeTabId);
+		}
+	}
+
+	function focusActiveEditor(tabId: string | null) {
+		return focusEditorForTab(tabId, {
+			ready: tick,
+			activeTabId: () => tabManager.activeTabId,
+			focus: () => {
+				if (!modalState.show && !promptModal.show && !openFilePicker.state.show) editorPane?.focus();
+			},
+		});
 	}
 
 	function currentMermaidTheme() {
@@ -1493,7 +1509,7 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 		const resolved = resolveMarkdownTargetPath(currentFile, target);
 		if (!resolved) return;
 
-		await documentSession.openInNewTab(resolved);
+		await loadMarkdown(resolved, { inNewTab: true });
 		if (target.hash) {
 			await scrollToAnchorWhenReady(target.hash, { pushHistory: false }, tabManager.activeTab?.path);
 		}
@@ -1818,6 +1834,7 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 	function handleNewFile() {
 		tabManager.addNewTab();
 		showHome = false;
+		void focusActiveEditor(tabManager.activeTabId);
 	}
 
 	function openWithSystem(path: string) {
@@ -2504,7 +2521,7 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 					}
 				}],
 				['menu-tab-new', () => {
-					tabManager.addNewTab();
+					handleNewFile();
 				}],
 				['menu-tab-undo', () => {
 					handleUndoCloseTab();
@@ -2748,6 +2765,7 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 			{showHome}
 			ontabclick={() => (showHome = false)}
 			oncloseTab={closeTabAndWindowIfLast}
+			onnewFile={handleNewFile}
 			onopenEntry={openFolderEntry} />
 	{/if}
 

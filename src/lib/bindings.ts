@@ -219,6 +219,10 @@ export const commands = {
 	 *  deadlocks building a window there (tauri-apps/tauri#12521).
 	 */
 	createTransferWindow: (token: string, tagName: string | null) => __TAURI_INVOKE<null>("create_transfer_window", { token, tagName }),
+	/**  A click-through window supplies a drag image outside the source webview. */
+	createDragPreview: (id: string, encodedTitle: string, width: number | null) => __TAURI_INVOKE<null>("create_drag_preview", { id, encodedTitle, width }),
+	moveDragPreview: (id: string, visible: boolean) => __TAURI_INVOKE<null>("move_drag_preview", { id, visible }),
+	destroyDragPreview: (id: string) => __TAURI_INVOKE<null>("destroy_drag_preview", { id }),
 	setWindowMeta: (tagName: string | null, tagColor: string | null, activeTabTitle: string, tabCount: number) => __TAURI_INVOKE<void>("set_window_meta", { tagName, tagColor, activeTabTitle, tabCount }),
 	/**
 	 *  A viewer window's report of the files it has open, sent once its restore

@@ -36,3 +36,11 @@ export function closestSlotIndex(slots: readonly (TabSlot | null)[], pointer: { 
 export function dragDistance(start: { x: number; y: number }, current: { x: number; y: number }, axis: TabAxis): number {
 	return Math.abs(axis === 'x' ? current.x - start.x : current.y - start.y);
 }
+
+/** A deliberate drag away from the strip, perpendicular to its reorder axis. */
+export function shouldDetachTab(strip: TabSlot, pointer: { x: number; y: number }, axis: TabAxis): boolean {
+	const margin = 40;
+	return axis === 'x'
+		? pointer.y < strip.top - margin || pointer.y > strip.top + strip.height + margin
+		: pointer.x < strip.left - margin || pointer.x > strip.left + strip.width + margin;
+}

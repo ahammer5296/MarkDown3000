@@ -1400,6 +1400,82 @@ pub async fn create_transfer_window(
     built
 }
 
+fn drag_preview_label(source: &str, id: &str) -> Result<String, String> {
+    if id.is_empty() || !id.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-') {
+        return Err("Invalid drag preview id".into());
+    }
+    Ok(format!("drag-preview-{source}-{id}"))
+}
+
+/// A click-through window supplies a drag image outside the source webview.
+#[tauri::command]
+#[specta::specta]
+pub async fn create_drag_preview(
+    window: tauri::WebviewWindow,
+    id: String,
+    encoded_title: String,
+    width: f64,
+) -> Result<(), String> {
+    let label = drag_preview_label(window.label(), &id)?;
+    let path = format!("drag-preview.html?title={encoded_title}");
+    let preview = tauri::WebviewWindowBuilder::new(
+        window.app_handle(),
+        &label,
+        tauri::WebviewUrl::App(path.into()),
+    )
+    .inner_size(width.clamp(100.0, 260.0), 36.0)
+    .decorations(false)
+    .transparent(true)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .focusable(false)
+    .resizable(false)
+    .visible(false)
+    .build()
+    .map_err(|e| e.to_string())?;
+    if let Err(error) = preview.set_ignore_cursor_events(true) {
+        let _ = preview.destroy();
+        return Err(error.to_string());
+    }
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn move_drag_preview(
+    window: tauri::WebviewWindow,
+    id: String,
+    visible: bool,
+) -> Result<(), String> {
+    let label = drag_preview_label(window.label(), &id)?;
+    let Some(preview) = window.app_handle().get_webview_window(&label) else {
+        return Ok(());
+    };
+    if visible {
+        let cursor = window.cursor_position().map_err(|e| e.to_string())?;
+        preview
+            .set_position(tauri::PhysicalPosition::new(
+                cursor.x as i32 + 16,
+                cursor.y as i32 + 18,
+            ))
+            .map_err(|e| e.to_string())?;
+        preview.show().map_err(|e| e.to_string())?;
+    } else {
+        preview.hide().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn destroy_drag_preview(window: tauri::WebviewWindow, id: String) -> Result<(), String> {
+    let label = drag_preview_label(window.label(), &id)?;
+    if let Some(preview) = window.app_handle().get_webview_window(&label) {
+        preview.destroy().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// Enters `label` in the registry holding `name`, as `set_window_meta` would.
 /// The window's own first report replaces it.
 fn reserve_window_tag(

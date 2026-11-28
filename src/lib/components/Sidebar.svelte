@@ -20,6 +20,7 @@
 		showHome = false,
 		ontabclick,
 		oncloseTab,
+		onnewFile,
 		onopenEntry,
 	} = $props<{
 		side: 'left' | 'right';
@@ -28,6 +29,7 @@
 		showHome?: boolean;
 		ontabclick?: () => void;
 		oncloseTab?: (id: string) => void;
+		onnewFile?: () => void;
 		onopenEntry: (entry: FolderEntry, openable: boolean) => void;
 	}>();
 
@@ -164,7 +166,7 @@
 						{#if section === 'folder'}
 							<FolderTree onopen={onopenEntry} />
 						{:else}
-							<TabList orientation="vertical" onnewTab={() => tabManager.addNewTab()} {showHome} {ontabclick} {oncloseTab} />
+							<TabList orientation="vertical" onnewTab={() => onnewFile ? onnewFile() : tabManager.addNewTab()} {showHome} {ontabclick} {oncloseTab} />
 						{/if}
 					</div>
 				{/if}

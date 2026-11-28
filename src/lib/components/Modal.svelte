@@ -4,6 +4,7 @@
 	import { t } from '../utils/i18n.js';
 	import { settings } from '../stores/settings.svelte.js';
 	import { handleModalBackdropContextMenu } from '../utils/modalContextMenu.js';
+	import { matchesShortcutLetter } from '../utils/viewerKeymap.js';
 
 	let {
 		show,
@@ -98,7 +99,7 @@
 			e.preventDefault();
 			oncancel();
 		}
-		if (e.ctrlKey && e.key === 's' && showSave && onsave) {
+		if (e.ctrlKey && matchesShortcutLetter(e, 's') && showSave && onsave) {
 			e.preventDefault();
 			onsave();
 		}

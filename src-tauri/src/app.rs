@@ -65,6 +65,7 @@ pub fn run() {
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_state_flags(window_runtime::geometry_flags())
+                .with_filter(|label| !label.starts_with("drag-preview-"))
                 // No `map_label`: a secondary window keeps its label across
                 // relaunches, so each one gets its own size and position back.
                 // ponytail: entries of windows that never come back stay in
@@ -141,6 +142,9 @@ fn bindings_builder() -> tauri_specta::Builder<tauri::Wry> {
             tab_transfer::cancel_detached_tab,
             tab_transfer::refresh_detached_tab,
             window_runtime::create_transfer_window,
+            window_runtime::create_drag_preview,
+            window_runtime::move_drag_preview,
+            window_runtime::destroy_drag_preview,
             window_runtime::set_window_meta,
             window_runtime::set_window_files,
             window_runtime::windows_restored,

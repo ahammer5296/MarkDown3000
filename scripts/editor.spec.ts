@@ -184,6 +184,29 @@ describe('AltGr in Monaco', () => {
 		editor.dispose();
 		host.remove();
 	});
+
+	test('Monaco resolves Ctrl+N with a Russian keyboard event', { timeout: 120_000 }, async () => {
+		const monaco = await loadMonaco();
+		const host = document.createElement('div');
+		document.body.appendChild(host);
+		const editor = monaco.editor.create(host, { value: '', occurrencesHighlight: 'off' });
+		editor.focus();
+		const input = document.activeElement!;
+		let created = 0;
+		editor.addAction({
+			id: 'russian-new-file-test', label: 'New file',
+			keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyN],
+			run: () => void created++,
+		});
+		const event = new KeyboardEvent('keydown', {
+			key: 'т', code: 'KeyN', keyCode: 78, ctrlKey: true, bubbles: true, cancelable: true,
+		});
+		input.dispatchEvent(event);
+		assert.equal(created, 1);
+		assert.equal(event.defaultPrevented, true);
+		editor.dispose();
+		host.remove();
+	});
 });
 
 describe('editor context menu (#261)', () => {

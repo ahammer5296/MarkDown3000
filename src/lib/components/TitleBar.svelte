@@ -613,7 +613,7 @@
 	<!-- With the tabs in a side column (#884) the bar shows the window title, as it does with tabs hidden. -->
 	{#if tabManager.tabs.length > 0 && settings.tabPlacement === 'top'}
 		<div class="tab-area" class:tagged={scopeLine(tabManager.windowTag).tagged} style:--tag-color={scopeLine(tabManager.windowTag).color}>
-			<TabList onnewTab={() => tabManager.addNewTab()} {showHome} {ontabclick} {oncloseTab} />
+			<TabList onnewTab={() => onnewFile ? onnewFile() : tabManager.addNewTab()} {showHome} {ontabclick} {oncloseTab} />
 		</div>
 	{:else}
 		<div class="window-title-container" data-tauri-drag-region>

@@ -9,10 +9,12 @@
 	import { modifierFor, shortcutLabel } from '../utils/shortcuts.js';
 	import { tabListMenuItems } from '../utils/tabContextMenu.js';
 	import { duplicateNameSuffixes } from '../utils/duplicateTabNames.js';
-	import { closestSlotIndex, dragDistance } from '../utils/tabReorder.js';
+	import { closestSlotIndex, shouldDetachTab } from '../utils/tabReorder.js';
+	import { createDragPreview } from '../utils/dragPreview.js';
+	import { commands } from '../bindings.js';
 
 	import { flip } from 'svelte/animate';
-	import { tick } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 
 	let {
 		onnewTab,
@@ -44,6 +46,7 @@
 	// Drag state
 	let draggingId = $state<string | null>(null);
 	let justDragged = false;
+	let dragPreview: ReturnType<typeof createDragPreview> | null = null;
 	let dragState = $state<{
 		startX: number;
 		startY: number;
@@ -52,6 +55,7 @@
 		initialRect: DOMRect;
 		tab: TabData;
 		isDragging: boolean;
+		pointerId: number;
 	} | null>(null);
 
 	let tabListContextMenu = $state<{
@@ -72,8 +76,8 @@
 		ontabclick?.();
 	}
 
-	function handleMouseDown(e: MouseEvent, tab: TabData, element: HTMLElement) {
-		if (e.button !== 0) return;
+	function handlePointerDown(e: PointerEvent, tab: TabData, element: HTMLElement) {
+		if (e.button !== 0 || (e.target as Element).closest('.tab-close')) return;
 		e.stopPropagation();
 		e.preventDefault();
 
@@ -88,19 +92,30 @@
 			initialRect: rect,
 			tab: tab,
 			isDragging: false,
+			pointerId: e.pointerId,
 		};
 
-		window.addEventListener('mousemove', handleWindowMouseMove);
-		window.addEventListener('mouseup', handleWindowMouseUp);
+		window.addEventListener('pointermove', handleWindowPointerMove);
+		window.addEventListener('pointerup', handleWindowPointerUp);
+		window.addEventListener('pointercancel', handleWindowPointerCancel);
+		scrollContainer?.addEventListener('lostpointercapture', handleWindowPointerCancel);
 	}
 
-	function handleWindowMouseMove(e: MouseEvent) {
-		if (!dragState || !scrollContainer) return;
+	function handleWindowPointerMove(e: PointerEvent) {
+		if (!dragState || !scrollContainer || e.pointerId !== dragState.pointerId) return;
 
 		if (!dragState.isDragging) {
-			if (dragDistance({ x: dragState.startX, y: dragState.startY }, { x: e.clientX, y: e.clientY }, axis) > 5) {
+			if (Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > 5) {
 				dragState.isDragging = true;
 				draggingId = dragState.tab.id;
+				scrollContainer.setPointerCapture(e.pointerId);
+				const id = crypto.randomUUID();
+				dragPreview = createDragPreview({
+					create: () => commands.createDragPreview(id, encodeURIComponent(dragState!.tab.title), dragState!.initialRect.width),
+					move: (visible) => commands.moveDragPreview(id, visible),
+					destroy: () => commands.destroyDragPreview(id),
+					onError: (error) => console.error('Tab drag preview failed', error),
+				});
 			} else {
 				return;
 			}
@@ -108,8 +123,10 @@
 
 		dragState.currentX = e.clientX;
 		dragState.currentY = e.clientY;
+		dragPreview?.update(e.clientX < 0 || e.clientY < 0 || e.clientX >= window.innerWidth || e.clientY >= window.innerHeight);
 
 		const containerRect = scrollContainer.getBoundingClientRect();
+		if (shouldDetachTab(containerRect, { x: e.clientX, y: e.clientY }, axis)) return;
 		const scrollZone = 50;
 		if (vertical) {
 			if (e.clientY < containerRect.top + scrollZone) {
@@ -135,19 +152,37 @@
 		}
 	}
 
-	function handleWindowMouseUp() {
+	function handleWindowPointerUp(e: PointerEvent) {
+		if (!dragState || e.pointerId !== dragState.pointerId) return;
 		if (dragState?.isDragging) {
 			justDragged = true;
 			setTimeout(() => {
 				justDragged = false;
 			}, 50);
+			if (scrollContainer && shouldDetachTab(scrollContainer.getBoundingClientRect(), { x: e.clientX, y: e.clientY }, axis)) {
+				emitToWindow(getCurrentWindow().label, 'menu-tab-detach', dragState.tab.id);
+			}
 		}
+		cleanupDrag();
+	}
 
+	function handleWindowPointerCancel(e: PointerEvent) {
+		if (dragState && e.pointerId === dragState.pointerId) cleanupDrag();
+	}
+
+	function cleanupDrag() {
+		const pointerId = dragState?.pointerId;
+		if (dragPreview) void dragPreview.end();
+		dragPreview = null;
 		draggingId = null;
 		dragState = null;
-		window.removeEventListener('mousemove', handleWindowMouseMove);
-		window.removeEventListener('mouseup', handleWindowMouseUp);
+		scrollContainer?.removeEventListener('lostpointercapture', handleWindowPointerCancel);
+		if (pointerId !== undefined && scrollContainer?.hasPointerCapture(pointerId)) scrollContainer.releasePointerCapture(pointerId);
+		window.removeEventListener('pointermove', handleWindowPointerMove);
+		window.removeEventListener('pointerup', handleWindowPointerUp);
+		window.removeEventListener('pointercancel', handleWindowPointerCancel);
 	}
+	onDestroy(cleanupDrag);
 
 	/*
 	 * Reveal the active tab only when it is out of view. Centring it on every
@@ -219,7 +254,7 @@
 					animate:flip={{ duration: 200 }}
 					role="listitem"
 					class:drag-opacity={draggingId === tab.id}
-					onmousedown={(e) => handleMouseDown(e, tab, e.currentTarget as HTMLElement)}
+					onpointerdown={(e) => handlePointerDown(e, tab, e.currentTarget as HTMLElement)}
 					onclick={(e) => {
 						// Only reachable when maximized, where the wrapper reaches up to
 						// the screen edge (#823). Clicks inside the tab are the tab's own.
@@ -239,8 +274,8 @@
 		{#if draggingId && dragState}
 			<div
 				class="drag-proxy"
-				style:left="{dragState.initialRect.left + (vertical ? 0 : dragState.currentX - dragState.startX)}px"
-				style:top="{dragState.initialRect.top + (vertical ? dragState.currentY - dragState.startY : 0)}px"
+				style:left="{dragState.initialRect.left + dragState.currentX - dragState.startX}px"
+				style:top="{dragState.initialRect.top + dragState.currentY - dragState.startY}px"
 				style:width={vertical ? `${dragState.initialRect.width}px` : null}>
 				<Tab tab={dragState.tab} {vertical} folderSuffix={folderSuffixes.get(dragState.tab.id)} isActive={!showHome && tabManager.activeTabId === dragState.tab.id} onclick={() => {}} onclose={() => {}} />
 			</div>

@@ -108,6 +108,11 @@ export function isAltGraphChord(e: Pick<KeyStroke, 'ctrlKey' | 'getModifierState
 	return e.ctrlKey && e.getModifierState?.('AltGraph') === true;
 }
 
+/** Match a letter shortcut by its key position or its Latin character. */
+export function matchesShortcutLetter(e: Pick<KeyStroke, 'key' | 'code'>, letter: string): boolean {
+	return e.code === `Key${letter.toUpperCase()}` || e.key.toLowerCase() === letter;
+}
+
 /**
  * Everything about the app a branch below is allowed to know.
  *
@@ -187,6 +192,7 @@ export function viewerCommandFor(e: KeyStroke, context: KeyContext): ViewerComma
 	const cmdOrCtrl = e.ctrlKey || e.metaKey;
 	const key = e.key.toLowerCase();
 	const code = e.code;
+	const letter = (value: string) => matchesShortcutLetter(e, value);
 
 	/*
 	 * The three modifier shapes almost every branch below wants, named once.
@@ -219,7 +225,7 @@ export function viewerCommandFor(e: KeyStroke, context: KeyContext): ViewerComma
 
 	// The macOS application menu owns ⌘Q: left unprevented, it reaches the
 	// menu's Quit.
-	if (context.osType === 'macos' && mod && key === 'q') return null;
+	if (context.osType === 'macos' && mod && letter('q')) return null;
 
 	if (modAlt && (code === 'BracketLeft' || code === 'BracketRight')) {
 		if (!canUsePreviewWidthShortcut(e.target, context)) return null;
@@ -227,13 +233,16 @@ export function viewerCommandFor(e: KeyStroke, context: KeyContext): ViewerComma
 	}
 
 	if (!cmdOrCtrl && !e.shiftKey && !e.altKey && code === 'F5') return 'reload-from-disk';
-	if (modShift && key === 'm') return 'move-tab-to-next-window';
+	if (modShift && letter('m')) return 'move-tab-to-next-window';
 	// Nothing catches the Shift and Alt variants on the way past: they are not
 	// another command in disguise, they are a user asking the WINDOW manager
 	// for something. Leaving them unhandled — and unprevented — is what lets
 	// the OS answer them, which is strictly better than answering with the one
 	// irreversible thing the app can do.
-	if (mod && key === 'w') return 'close-file';
+	// `key` follows the active keyboard layout (for example, W is «ц» in
+	// Russian). Monaco handles the physical key while focused; do the same
+	// after a tab switch has moved focus out of the editor.
+	if (mod && letter('w')) return 'close-file';
 	// Windows only: Ctrl+F4 closes a document there. On macOS it is no
 	// convention, and F4 usually runs a system function before the app sees it.
 	// A bare `osType` check rather than `platformOf`, which folds Linux into
@@ -255,32 +264,32 @@ export function viewerCommandFor(e: KeyStroke, context: KeyContext): ViewerComma
 	// about only one of the two, which left Ctrl+N doing nothing at all
 	// outside the editor. Both are listed here so the two paths cannot
 	// drift again; `shortcuts.editor.test.ts` holds them equal.
-	if (mod && (key === 't' || key === 'n')) return 'new-file';
-	if (modShift && key === 'n') return 'new-window';
-	if (mod && key === 'o') return 'open-file';
-	if (mod && key === 'q') return 'app-exit';
+	if (mod && (letter('t') || letter('n'))) return 'new-file';
+	if (modShift && letter('n')) return 'new-window';
+	if (mod && letter('o')) return 'open-file';
+	if (mod && letter('q')) return 'app-exit';
 	if (mod && (code === 'Backslash' || code === 'IntlBackslash')) return 'toggle-split-view';
-	if (mod && key === 'e') return 'toggle-edit-view';
+	if (mod && letter('e')) return 'toggle-edit-view';
 	// Mod+L had only the Monaco half (`editorAction` in shortcuts.ts), so it
 	// fired in the editor and in split view and did nothing in the preview —
 	// the exact inverse of where the Auto-Reload button was drawn (#692). The
 	// panel advertised the chord in every mode regardless.
-	if (mod && key === 'l') return 'toggle-live-mode';
+	if (mod && letter('l')) return 'toggle-live-mode';
 	// Zen had only the Monaco half, so it did nothing in the preview (#800).
 	// `code`, not `key`: Option turns Z into Ω on a Mac.
 	if (modAlt && code === 'KeyZ') return 'toggle-zen-mode';
 	// Both halves, like Zen: off macOS no menu accelerator sits behind the
 	// preview to catch the chord.
-	if (modShift && key === 'b') return 'toggle-tabs';
+	if (modShift && letter('b')) return 'toggle-tabs';
 	// Save As. The app menu advertised this chord for as long as the menu has
 	// existed, but nothing ever bound it: the branch below matched on
 	// `cmdOrCtrl && key === 's'` with no Shift guard, so the advertised
 	// keystroke fell through to a plain Save and silently overwrote the file
 	// the user was asking to write somewhere else. `saveContentAs` had no
 	// keyboard path at all — its only caller was the menu button.
-	if (modShift && key === 's') return 'save-as';
-	if (mod && key === 's') return 'save';
-	if (modShift && key === 't') return 'undo-close-tab';
+	if (modShift && letter('s')) return 'save-as';
+	if (mod && letter('s')) return 'save';
+	if (modShift && letter('t')) return 'undo-close-tab';
 	// Not `mod`/`modShift`: Shift is the ARGUMENT here, not part of the chord's
 	// identity — it picks the direction. Alt still has to be up.
 	if (cmdOrCtrl && !e.altKey && code === 'Tab') return e.shiftKey ? 'previous-tab' : 'next-tab';
@@ -300,25 +309,25 @@ export function viewerCommandFor(e: KeyStroke, context: KeyContext): ViewerComma
 	// own. (The keymap harness only ever fires unshifted characters, so it sees
 	// the `=` half of this and never the `+` half; `shortcuts.spec.ts` fires
 	// the `+` half directly.)
-	if (cmdOrCtrl && !e.altKey && (key === '+' || (key === '=' && !e.shiftKey))) return 'zoom-in';
-	if (mod && key === '-') return 'zoom-out';
-	if (mod && key === '0') return 'zoom-reset';
-	if (mod && key === ',') return 'open-settings';
-	if (modShift && key === 'h') return 'toggle-home';
+	if (cmdOrCtrl && !e.altKey && (key === '+' || ((key === '=' || code === 'Equal') && !e.shiftKey))) return 'zoom-in';
+	if (mod && (key === '-' || code === 'Minus')) return 'zoom-out';
+	if (mod && (key === '0' || code === 'Digit0')) return 'zoom-reset';
+	if (mod && (key === ',' || code === 'Comma')) return 'open-settings';
+	if (modShift && letter('h')) return 'toggle-home';
 	// Export as PDF. Not the `Mod+Shift+E` the request asked for: Inline Code has
 	// held that since the formatting chords were added, and the editor toolbar
 	// prints it. `P` is the print mnemonic every app shares, and the unshifted
 	// `Mod+P` is already the command palette — the same place Obsidian puts it,
 	// which is where this app's users are coming from.
-	if (modShift && key === 'p') return 'export-pdf';
+	if (modShift && letter('p')) return 'export-pdf';
 	// Had only the Monaco half, so it did nothing in the preview.
-	if (modShift && key === 'r') return 'reveal-file';
+	if (modShift && letter('r')) return 'reveal-file';
 	// Ctrl/Cmd+F: route to either Monaco's built-in find or the preview
 	// FindBar depending on focus and which panes are visible. The caller only
 	// preventDefaults when it takes the action itself — otherwise Monaco's own
 	// keybinding fires — which is why focus is a condition here rather than a
 	// branch inside the command.
-	if (mod && key === 'f' && !context.editorHasFocus) return 'find';
+	if (mod && letter('f') && !context.editorHasFocus) return 'find';
 
 	return null;
 }

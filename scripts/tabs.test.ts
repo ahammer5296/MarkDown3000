@@ -5,7 +5,7 @@ import postcss from 'postcss';
 import { duplicateNameSuffixes } from '../src/lib/utils/duplicateTabNames.js';
 import { HOME_TAB_PATH } from '../src/lib/utils/homeTab.js';
 import { getTabFileActions, hasRealFilePath } from '../src/lib/utils/tabFileActions.js';
-import { closestSlotIndex, dragDistance } from '../src/lib/utils/tabReorder.js';
+import { closestSlotIndex, dragDistance, shouldDetachTab } from '../src/lib/utils/tabReorder.js';
 import type { Tab } from '../src/lib/stores/tabs.svelte.js';
 import { asBufferLine, asRendererLine, EDITOR_ANCHOR_LINE_OFFSET } from '../src/lib/utils/lineCoordinates.js';
 import {
@@ -126,6 +126,18 @@ describe('tab reorder', () => {
 		assert.equal(dragDistance(start, { x: 108, y: 100 }, 'x'), 8);
 		assert.equal(dragDistance(start, { x: 108, y: 100 }, 'y'), 0);
 		assert.equal(dragDistance(start, { x: 100, y: 93 }, 'y'), 7);
+	});
+
+	test('detaching requires a deliberate drop away from the tab strip', () => {
+		const strip = { left: 0, top: 0, width: 500, height: 30 };
+		assert.equal(shouldDetachTab(strip, { x: 600, y: 15 }, 'x'), false);
+		assert.equal(shouldDetachTab(strip, { x: 200, y: 70 }, 'x'), false);
+		assert.equal(shouldDetachTab(strip, { x: 200, y: 71 }, 'x'), true);
+		assert.equal(shouldDetachTab(strip, { x: 200, y: -41 }, 'x'), true);
+		const column = { left: 0, top: 20, width: 180, height: 500 };
+		assert.equal(shouldDetachTab(column, { x: 100, y: 600 }, 'y'), false);
+		assert.equal(shouldDetachTab(column, { x: 221, y: 200 }, 'y'), true);
+		assert.equal(shouldDetachTab(column, { x: -41, y: 200 }, 'y'), true);
 	});
 });
 

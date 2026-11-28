@@ -8,6 +8,7 @@
 	import { settings } from '../stores/settings.svelte.js';
 	import { jumpScrollBehavior } from '../utils/motion.js';
 	import { findMatches, markMatches } from '../utils/findText.js';
+	import { matchesShortcutLetter } from '../utils/viewerKeymap.js';
 
 	// Stepping between matches is a jump, so it answers the same preference the
 	// table of contents and back/forward do.
@@ -319,7 +320,7 @@
 			else next();
 			return;
 		}
-		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g') {
+		if ((e.ctrlKey || e.metaKey) && matchesShortcutLetter(e, 'g')) {
 			e.preventDefault();
 			e.stopPropagation();
 			if (e.shiftKey) prev();

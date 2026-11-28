@@ -79,6 +79,34 @@ describe('viewer keymap', () => {
 		assert.equal(viewerCommandFor(modF, { ...READING, editorHasFocus: true }), null);
 	});
 
+	test('Mod+W closes the active tab outside the editor with a Russian keyboard layout', () => {
+		const russianW = chord('ц', 'KeyW', { ctrlKey: true });
+		assert.equal(viewerCommandFor(russianW, READING), 'close-file');
+		assert.equal(viewerCommandFor({ ...russianW, shiftKey: true }, READING), null);
+		assert.equal(viewerCommandFor({ ...russianW, altKey: true }, READING), null);
+		assert.equal(viewerCommandFor(russianW, { ...READING, dialogOpen: true }), null);
+	});
+
+	test('window commands respond to the same letter keys with a Russian keyboard layout', () => {
+		const cases: Array<[string, string, ViewerCommand, boolean?]> = [
+			['ь', 'M', 'move-tab-to-next-window', true],
+			['ц', 'W', 'close-file'], ['е', 'T', 'new-file'], ['т', 'N', 'new-file'],
+			['т', 'N', 'new-window', true], ['щ', 'O', 'open-file'], ['й', 'Q', 'app-exit'],
+			['у', 'E', 'toggle-edit-view'], ['д', 'L', 'toggle-live-mode'],
+			['и', 'B', 'toggle-tabs', true], ['ы', 'S', 'save-as', true], ['ы', 'S', 'save'],
+			['е', 'T', 'undo-close-tab', true], ['р', 'H', 'toggle-home', true],
+			['з', 'P', 'export-pdf', true], ['к', 'R', 'reveal-file', true], ['а', 'F', 'find'],
+		];
+		for (const [key, code, command, shiftKey = false] of cases) {
+			const stroke = chord(shiftKey ? key.toUpperCase() : key, `Key${code}`, { ctrlKey: true, shiftKey });
+			assert.equal(viewerCommandFor(stroke, READING), command, `Ctrl+${shiftKey ? 'Shift+' : ''}${code}`);
+			assert.equal(viewerCommandFor({ ...stroke, altKey: true }, READING), null, 'Alt must not trigger this command');
+		}
+		assert.equal(viewerCommandFor(chord('й', 'KeyQ', { metaKey: true }), { ...READING, osType: 'macos' }), null);
+		assert.equal(viewerCommandFor(chord('а', 'KeyF', { ctrlKey: true }), { ...READING, editorHasFocus: true }), null);
+		assert.equal(viewerCommandFor(chord('б', 'Comma', { ctrlKey: true }), READING), 'open-settings');
+	});
+
 	test('macOS leaves ⌘Q to the application menu, and the other two do not', () => {
 		// The early return, asked per platform. It is scoped by `osType` rather than
 		// by `platformOf`, which folds Linux into Windows and could not express it.
