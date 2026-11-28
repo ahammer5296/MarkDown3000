@@ -1,34 +1,71 @@
 # MarkDown3000
 
-MarkDown3000 is an independent, non-commercial open-source Markdown editor for Windows, with a side-by-side editor and live preview.
+**Бесплатный Markdown-редактор для Windows с предпросмотром рядом с текстом.**
 
-It supports Markdown and GitHub Flavored Markdown, syntax highlighting, math, diagrams, tabs, multiple windows, session recovery, and export to HTML or PDF.
+MarkDown3000 — независимое некоммерческое приложение с открытым исходным кодом. Оно помогает писать обычные файлы Markdown, видеть результат во время редактирования и работать с несколькими документами одновременно.
 
-## Downloads
+[Скачать последнюю версию](https://github.com/ahammer5296/MarkDown3000/releases/latest) · [Сообщить об ошибке](https://github.com/ahammer5296/MarkDown3000/issues) · [English](README.en.md)
 
-Windows x64 installer and portable builds, when published, are available from the [MarkDown3000 releases](https://github.com/ahammer5296/MarkDown3000/releases) page. Windows 10 or 11 and Microsoft Edge WebView2 Runtime are required.
+## Скриншоты
 
-## Origins and acknowledgements
+Редактирование Markdown и предпросмотр рядом:
 
-MarkDown3000 is based on the source code of [Markpad](https://github.com/sftwrdotdev/Markpad), created by Alec Ames and its contributors. Its interface is inspired by [MacDown 3000](https://github.com/schuyler/macdown3000), maintained by Schuyler Erle and its contributors. Thank you to the authors and contributors of both projects.
+![Редактор Markdown и предпросмотр](docs/screenshots/split-view.jpg)
 
-MarkDown3000 is an independent project and is not affiliated with or endorsed by the maintainers of Markpad or MacDown 3000. Markpad is the code base; MacDown 3000 is an interface inspiration.
+Настройки редактора:
 
-## License
+![Настройки редактора](docs/screenshots/settings.jpg)
 
-The Markpad-derived code is distributed under the [BSD 3-Clause License](LICENSE). Copyright (c) 2023 Alec Ames. The license and its notices must accompany source and binary distributions. See [CREDITS.md](CREDITS.md) for acknowledgements; third-party components have their own licenses.
+На снимках использован специально подготовленный демонстрационный текст.
 
-## Build from source
+## Возможности
 
-Install Node.js, Rust, and the Windows prerequisites for Tauri, then run:
+- **Редактор и предпросмотр:** раздельные панели с изменяемой шириной и синхронизацией прокрутки. Можно оставить только редактор или только предпросмотр.
+- **Markdown и GFM:** заголовки, ссылки, изображения, таблицы, списки и задачи; подсветка синтаксиса, формулы KaTeX и диаграммы Mermaid.
+- **Форматирование:** панель инструментов и сочетания клавиш для заголовков, списков, ссылок, изображений и других элементов.
+- **Работа с документами:** вкладки и несколько окон, восстановление сессии и несохранённых документов, поиск по открытому документу.
+- **Настройки и экспорт:** темы, шрифты и масштаб, ширина области просмотра, экспорт в HTML и печать в PDF.
+
+## Установка
+
+На [странице релизов](https://github.com/ahammer5296/MarkDown3000/releases/latest) доступны два варианта для Windows x64:
+
+1. **Установщик** `MarkDown3000_<версия>_x64-setup.exe` — установите приложение и запускайте его из меню «Пуск».
+2. **Портативная версия** `MarkDown3000-<версия>-portable-x64.zip` — распакуйте архив и запустите `MarkDown3000.exe`. Сохраняйте файлы `README.txt`, `LICENSE.txt` и `CREDITS.md` рядом с программой.
+
+Требуются Windows 10 или 11 и Microsoft Edge WebView2 Runtime. Настройки и данные сессии хранятся в профиле пользователя, поэтому portable-версия не хранит их рядом с EXE. Контрольные суммы файлов находятся в `SHA256SUMS.txt` на странице релиза.
+
+## Горячие клавиши
+
+| Действие | Сочетание |
+| --- | --- |
+| Новый документ | `Ctrl+N` или `Ctrl+T` |
+| Открыть файл | `Ctrl+O` |
+| Сохранить / сохранить как | `Ctrl+S` / `Ctrl+Shift+S` |
+| Закрыть вкладку | `Ctrl+W` |
+| Поиск | `Ctrl+F` |
+| Переключить раздельный вид | `Ctrl+\` |
+| Следующая / предыдущая вкладка | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
+
+Полный список находится в настройках приложения.
+
+## Сборка из исходного кода
+
+Установите Node.js, Rust и [зависимости Tauri для Windows](https://v2.tauri.app/start/prerequisites/), затем выполните:
 
 ```powershell
 npm install
 npm run tauri dev
 ```
 
-To build the Windows installer and portable package, run `./build-release.ps1` from the project directory. The script places the results in the sibling `release` directory.
+Для проверки используйте `npm test`, `npm run test:vitest`, `npm run check` и `npm run lint`. Скрипт `./build-release.ps1` собирает установщик и portable-комплект в соседней папке `release`.
 
-## Issues
+## Происхождение и благодарности
 
-Please report problems with MarkDown3000 in [this project's issue tracker](https://github.com/ahammer5296/MarkDown3000/issues). Issues concerning unmodified upstream software belong in the respective upstream project.
+Проект основан на исходном коде [Markpad](https://github.com/sftwrdotdev/Markpad), созданного Alec Ames и участниками проекта. Интерфейс вдохновлён [MacDown 3000](https://github.com/schuyler/macdown3000), который поддерживают Schuyler Erle и участники проекта. Благодарим авторов и участников обоих проектов.
+
+MarkDown3000 — независимый проект: он не связан с разработчиками этих приложений и не является их официальной версией.
+
+## Лицензия
+
+Код, унаследованный от Markpad, распространяется по [BSD 3-Clause](LICENSE), Copyright (c) 2023 Alec Ames. Уведомление об авторских правах и текст лицензии сопровождают исходный код и бинарные сборки. Благодарности — в [CREDITS.md](CREDITS.md); сторонние компоненты могут иметь собственные лицензии.
