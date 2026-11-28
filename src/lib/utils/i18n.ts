@@ -222,6 +222,13 @@ const en = {
         documentStartSelect: 'Document: select to start',
         documentEndSelect: 'Document: select to end'
     },
+    about: {
+        title: 'About MarkDown3000',
+        description: 'MarkDown3000 is an independent, non-commercial open-source Markdown editor for Windows.',
+        origins: 'Based on Markpad; its interface is inspired by MacDown 3000. Thank you to their authors and contributors.',
+        independence: 'This project is not affiliated with or endorsed by either project.',
+        links: 'Projects and source code',
+    },
     menu: {
         toggleFullScreen: 'Toggle Full Screen',
         about: 'About MarkDown3000',

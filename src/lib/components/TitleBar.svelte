@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import { commands } from '../bindings.js';
-	import { openUrl } from '@tauri-apps/plugin-opener';
 	import { fly } from 'svelte/transition';
 	import iconUrl from '../../assets/icon.png';
 	import TabList from './TabList.svelte';
@@ -62,6 +61,7 @@
 		theme = 'system',
 		onSetTheme,
 		onopenSettings,
+		onabout,
 		onfind,
 		recentFiles = [],
 		onopenRecent,
@@ -74,6 +74,7 @@
 		windowTitle: string;
 		showHome: boolean;
 		onnewFile?: () => void;
+		onabout?: () => void;
 		onopenFile?: () => void;
 		onopenFolder?: () => void;
 		onmergeAllWindows?: () => void;
@@ -539,10 +540,9 @@
 						class="home-menu-footer"
 						onclick={() => {
 							popovers.homeMenuOpen = false;
-							openUrl('https://github.com/alecdotdev/Markpad')
-								.catch(() => window.open('https://github.com/alecdotdev/Markpad', '_blank'));
+							onabout?.();
 						}}>
-						v{appVersion}
+						{t('about.title', currentLanguage)} · v{appVersion}
 					</button>
 				</div>
 			{/if}

@@ -31,6 +31,10 @@
     "active": true,
     "targets": ["nsis"],
     "createUpdaterArtifacts": false,
+    "resources": {
+      "../LICENSE": "LICENSE.txt",
+      "../CREDITS.md": "CREDITS.md"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

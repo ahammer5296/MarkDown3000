@@ -15,6 +15,7 @@
 		showInput = false,
 		inputValue = $bindable(''),
 		confirmLabel,
+		dismissOnly = false,
 		children,
 		onkeydown,
 		onconfirm,
@@ -35,6 +36,7 @@
 		 * the primary button, which is the one focused on open.
 		 */
 		confirmLabel?: string;
+		dismissOnly?: boolean;
 		/** Content under the message, such as the window list of the open-file picker. */
 		children?: Snippet;
 		/**
@@ -157,7 +159,7 @@
 				{@render children?.()}
 			</div>
 			<div class="modal-footer">
-					<button class="modal-btn secondary" onclick={oncancel}>{t('settings.cancel', settings.language)}</button>
+					{#if !dismissOnly}<button class="modal-btn secondary" onclick={oncancel}>{t('settings.cancel', settings.language)}</button>{/if}
 					<div class="footer-spacer"></div>
 					{#if confirmLabel}
 						<button class="modal-btn primary" onclick={onconfirm}>{confirmLabel}</button>

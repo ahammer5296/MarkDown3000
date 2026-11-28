@@ -1242,7 +1242,7 @@ describe('window organization', () => {
 		};
 	}
 
-	async function openHomeMenu(onmergeAllWindows: () => void) {
+	async function openHomeMenu(onmergeAllWindows: () => void, onabout?: () => void) {
 		const { default: TitleBar } = await import('../src/lib/components/TitleBar.svelte');
 		tabManager.addTab('/notes/a.md', '# A document');
 		const view = mounted(TitleBar, {
@@ -1258,6 +1258,7 @@ describe('window organization', () => {
 			ontoggleLiveMode: () => {},
 			onsetViewMode: () => {},
 			onmergeAllWindows,
+			onabout,
 			theme: 'dark',
 		});
 		view.target.querySelector<HTMLButtonElement>('.icon-home-btn')!.click();
@@ -1265,6 +1266,17 @@ describe('window organization', () => {
 		const items = [...view.target.querySelectorAll<HTMLButtonElement>('.home-menu-item')];
 		return { view, items, labels: items.map((item) => item.textContent?.replace(/\s+/g, ' ').trim() ?? '') };
 	}
+
+	test('the version footer opens the about dialog', async () => {
+		let opened = 0;
+		const { view } = await openHomeMenu(() => {}, () => { opened++; });
+		try {
+			const footer = view.target.querySelector<HTMLButtonElement>('.home-menu-footer')!;
+			assert.ok(footer.textContent?.includes(t('about.title', 'en')));
+			footer.click();
+			assert.equal(opened, 1);
+		} finally { view[Symbol.dispose](); }
+	});
 
 	test('a restored unsaved tab offers Save and Save As outside the editor pane', async () => {
 		// Unsaved recovery brings an untitled buffer back as a split, not an

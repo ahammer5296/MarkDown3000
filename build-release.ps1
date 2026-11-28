@@ -104,13 +104,14 @@ if (-not $KeepOldRelease) {
 Copy-Item $BuiltSetup (Join-Path $Release $SetupName) -Force
 Copy-Item $BuiltExe (Join-Path $Portable 'MarkDown3000.exe') -Force
 
-# The portable README keeps its text; only its first-line version is refreshed.
+# Generate the portable documentation from the version-controlled template.
 $readme = Join-Path $Portable 'README.txt'
-if (Test-Path $readme) {
-    $text = [IO.File]::ReadAllText($readme)
-    $text = $text -replace 'MarkDown3000 [0-9]+\.[0-9]+\.[0-9]+', "MarkDown3000 $Version"
-    [IO.File]::WriteAllText($readme, $text, [Text.UTF8Encoding]::new($false))
-}
+$readmeTemplate = Join-Path $App 'packaging\portable\README.txt'
+$text = [IO.File]::ReadAllText($readmeTemplate)
+$text = $text -replace 'MarkDown3000 [0-9]+\.[0-9]+\.[0-9]+', "MarkDown3000 $Version"
+[IO.File]::WriteAllText($readme, $text, [Text.UTF8Encoding]::new($false))
+Copy-Item (Join-Path $App 'LICENSE') (Join-Path $Portable 'LICENSE.txt') -Force
+Copy-Item (Join-Path $App 'CREDITS.md') (Join-Path $Portable 'CREDITS.md') -Force
 
 $zip = Join-Path $Release $ZipName
 if (Test-Path $zip) { Remove-Item $zip -Force }

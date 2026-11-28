@@ -17,6 +17,7 @@
 	import Editor from './components/Editor.svelte';
 	import EditorToolbar from './components/EditorToolbar.svelte';
 	import Modal from './components/Modal.svelte';
+	import AboutDialog from './components/AboutDialog.svelte';
 	import ContextMenu, { type ContextMenuItem } from './components/ContextMenu.svelte';
 	import Toc from './components/Toc.svelte';
 	import Toast from './components/Toast.svelte';
@@ -139,6 +140,7 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 	let isDisposed = false;
 
 	let showSettings = $state(false);
+	let showAbout = $state(false);
 
 	let recentFiles = $state<string[]>([]);
 	const recentFileList = createRecentFiles((files) => (recentFiles = files));
@@ -1072,7 +1074,7 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 			ready: tick,
 			activeTabId: () => tabManager.activeTabId,
 			focus: () => {
-				if (!modalState.show && !promptModal.show && !openFilePicker.state.show) editorPane?.focus();
+				if (!showAbout && !modalState.show && !promptModal.show && !openFilePicker.state.show) editorPane?.focus();
 			},
 		});
 	}
@@ -1973,7 +1975,7 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 	}
 
 	function handleContextMenu(e: MouseEvent) {
-		const menu = contextMenuFor(e.target as HTMLElement, { modalOpen: modalState.show, inApp: mode === 'app' });
+		const menu = contextMenuFor(e.target as HTMLElement, { modalOpen: showAbout || modalState.show, inApp: mode === 'app' });
 		if (menu === 'editor') {
 			showEditorContextMenu(e);
 			return;
@@ -2172,8 +2174,8 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 			mode,
 			osType: settings.osType,
 			isSplit: !!tabManager.activeTab?.isSplit,
-			overlayOpen: showSettings || modalState.show || promptModal.show || openFilePicker.state.show || showHome,
-			dialogOpen: modalState.show || promptModal.show || openFilePicker.state.show,
+			overlayOpen: showAbout || showSettings || modalState.show || promptModal.show || openFilePicker.state.show || showHome,
+			dialogOpen: showAbout || modalState.show || promptModal.show || openFilePicker.state.show,
 			isEditing,
 			editorHasFocus: !!editorPaneEl && !!active && editorPaneEl.contains(active),
 		};
@@ -2734,6 +2736,7 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 		onopenSettings={() => (showSettings = true)}
 		onfind={triggerFindAction}
 		canGoBack={canGoBackInFileHistory}
+		onabout={() => (showAbout = true)}
 		canGoForward={canGoForwardInFileHistory}
 		onback={() => navigateFileHistory('back')}
 		onforward={() => navigateFileHistory('forward')}
@@ -3160,6 +3163,8 @@ import { followActiveFile } from './sessions/fileWatch.svelte.js';
 
 	<!-- Before the modals: installing runs the unsaved-tab review, whose dialogs
 	     share this z-index, so they have to come later to be on top. -->
+
+	<AboutDialog show={showAbout} onclose={() => (showAbout = false)} />
 
 	<Modal
 		show={modalState.show}
